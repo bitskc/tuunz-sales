@@ -141,17 +141,11 @@ async function getSales(): Promise<GarageSale[]> {
 async function saveSale(sale: GarageSale) {
   const sheetDoc = await initGoogleSheets();
   if (!sheetDoc) {
-    inMemorySales.push(sale);
-    return;
+    throw new Error('Google Sheets is not configured. Cannot save listing.');
   }
 
-  try {
-    const sheet = sheetDoc.sheetsByIndex[0];
-    await sheet.addRow(sale as any);
-  } catch (error) {
-    console.error('Error adding sale:', error);
-    inMemorySales.push(sale);
-  }
+  const sheet = sheetDoc.sheetsByIndex[0];
+  await sheet.addRow(sale as any);
 }
 
 const handler: Handler = async (event) => {
@@ -237,9 +231,9 @@ const handler: Handler = async (event) => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newSale),
       };
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error adding sale:', error);
-      return { statusCode: 500, body: 'Failed to add sale' };
+      return { statusCode: 500, body: error?.message || 'Failed to add sale' };
     }
   }
 
