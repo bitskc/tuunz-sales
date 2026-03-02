@@ -20,8 +20,9 @@ export interface GarageSale {
 
 const TIME_FORMATS = ['HH:mm', 'H:mm', 'h:mm a', 'hh:mm a'];
 
+const EXPECTED_HEADERS = ['id', 'title', 'description', 'address', 'lat', 'lng', 'startDate', 'endDate', 'startTime', 'endTime', 'createdAt'];
+
 let doc: GoogleSpreadsheet | null = null;
-const inMemorySales: GarageSale[] = [];
 
 async function initGoogleSheets() {
   if (doc) return doc;
@@ -45,6 +46,19 @@ async function initGoogleSheets() {
 
     doc = new GoogleSpreadsheet(sheetId, serviceAccountAuth);
     await doc.loadInfo();
+
+    // Ensure the sheet has the correct headers
+    const sheet = doc.sheetsByIndex[0];
+    await sheet.loadHeaderRow();
+    const currentHeaders = sheet.headerValues;
+    const hasCorrectHeaders = EXPECTED_HEADERS.every((h) =>
+      currentHeaders.includes(h)
+    );
+    if (!hasCorrectHeaders) {
+      console.log('Setting up correct sheet headers. Current:', currentHeaders);
+      await sheet.setHeaderRow(EXPECTED_HEADERS);
+    }
+
     return doc;
   } catch (error) {
     console.error('Failed to initialize Google Sheets:', error);
@@ -114,7 +128,7 @@ function isSaleActive(sale: GarageSale): boolean {
 
 async function getSales(): Promise<GarageSale[]> {
   const sheetDoc = await initGoogleSheets();
-  if (!sheetDoc) return [...createMockSales(), ...inMemorySales];
+  if (!sheetDoc) return createMockSales();
 
   try {
     const sheet = sheetDoc.sheetsByIndex[0];
@@ -126,15 +140,15 @@ async function getSales(): Promise<GarageSale[]> {
       address: row.get('address'),
       lat: parseFloat(row.get('lat')),
       lng: parseFloat(row.get('lng')),
-      startDate: row.get('startDate') || row.get('date'),
-      endDate: row.get('endDate') || row.get('date'),
-      startTime: row.get('startTime') || row.get('time'),
-      endTime: row.get('endTime') || row.get('time'),
+      startDate: row.get('startDate'),
+      endDate: row.get('endDate'),
+      startTime: row.get('startTime'),
+      endTime: row.get('endTime'),
       createdAt: row.get('createdAt'),
     }));
   } catch (error) {
     console.error('Error fetching sales:', error);
-    return [...createMockSales(), ...inMemorySales];
+    return createMockSales();
   }
 }
 
@@ -145,34 +159,7 @@ async function saveSale(sale: GarageSale) {
   }
 
   const sheet = sheetDoc.sheetsByIndex[0];
-
-  // Detect actual column headers so we write to the right columns.
-  // Sheets may use either "date"/"time" or "startDate"/"endDate"/"startTime"/"endTime".
-  await sheet.loadHeaderRow();
-  const headers = sheet.headerValues.map((h) => h.toLowerCase());
-
-  const rowData: Record<string, string | number> = {
-    id: sale.id,
-    title: sale.title,
-    description: sale.description,
-    address: sale.address,
-    lat: sale.lat,
-    lng: sale.lng,
-    createdAt: sale.createdAt,
-  };
-
-  if (headers.includes('startdate')) {
-    rowData.startDate = sale.startDate;
-    rowData.endDate = sale.endDate || sale.startDate;
-    rowData.startTime = sale.startTime || '';
-    rowData.endTime = sale.endTime || '';
-  } else {
-    // Legacy "date"/"time" columns
-    rowData.date = sale.startDate;
-    rowData.time = sale.startTime || '';
-  }
-
-  await sheet.addRow(rowData);
+  await sheet.addRow(sale as any);
 }
 
 const handler: Handler = async (event) => {
@@ -181,31 +168,6 @@ const handler: Handler = async (event) => {
   }
 
   if (event.httpMethod === 'GET') {
-    // Debug mode: ?debug=1 returns raw sheet data for troubleshooting
-    if (event.queryStringParameters?.debug === '1') {
-      try {
-        const sheetDoc = await initGoogleSheets();
-        if (!sheetDoc) return { statusCode: 200, body: JSON.stringify({ error: 'No sheet connection' }) };
-        const sheet = sheetDoc.sheetsByIndex[0];
-        await sheet.loadHeaderRow();
-        const rows = await sheet.getRows();
-        const raw = rows.map((row) => {
-          const obj: Record<string, string> = {};
-          for (const h of sheet.headerValues) {
-            obj[h] = row.get(h) ?? '';
-          }
-          return obj;
-        });
-        return {
-          statusCode: 200,
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ headers: sheet.headerValues, rowCount: rows.length, rows: raw }),
-        };
-      } catch (e: any) {
-        return { statusCode: 500, body: JSON.stringify({ error: e.message }) };
-      }
-    }
-
     const sales = await getSales();
     const active = sales.filter(isSaleActive);
     return {
