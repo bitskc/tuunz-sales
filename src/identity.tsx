@@ -30,24 +30,17 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
     const onLogout = () => setUser(null);
     const onError = (err: unknown) => {
       console.error('Netlify Identity error', err);
+      const message = err instanceof Error ? err.message : String(err);
+      if (message.toLowerCase().includes('failed to load settings')) {
+        setAuthEnabled(false);
+        setAuthError(
+          'Login is not available right now. Enable Netlify Identity for this site to allow posting.'
+        );
+      }
     };
 
     async function initIdentity() {
       try {
-        const probe = await fetch(`${endpoint}/settings`, { method: 'GET' });
-        const contentType = probe.headers.get('content-type') || '';
-        const looksLikeIdentityApi = probe.ok && contentType.includes('application/json');
-
-        if (!looksLikeIdentityApi) {
-          if (!mounted) return;
-          setAuthEnabled(false);
-          setAuthError(
-            'Login is not available right now. Enable Netlify Identity for this site to allow posting.'
-          );
-          setAuthReady(true);
-          return;
-        }
-
         netlifyIdentity.init({ APIUrl: endpoint });
         netlifyIdentity.on('login', onLogin);
         netlifyIdentity.on('logout', onLogout);
@@ -58,10 +51,8 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
       } catch (err) {
         console.error('Failed to initialize Netlify Identity', err);
         if (!mounted) return;
-        setAuthEnabled(false);
-        setAuthError(
-          'Login is not available right now. Enable Netlify Identity for this site to allow posting.'
-        );
+        setAuthEnabled(true);
+        setAuthError(null);
       } finally {
         if (mounted) setAuthReady(true);
       }
