@@ -26,7 +26,10 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
       '/.netlify/identity'
     ).replace(/\/$/, '');
 
-    const onLogin = (user: User) => setUser(user);
+    const onLogin = (user: User) => {
+      setUser(user);
+      netlifyIdentity.close();
+    };
     const onLogout = () => setUser(null);
     const onError = (err: unknown) => {
       console.error('Netlify Identity error', err);
@@ -70,6 +73,7 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
 
   const login = () => {
     if (!authEnabled) return false;
+    if (netlifyIdentity.currentUser()) return true;
     netlifyIdentity.open();
     return true;
   };
