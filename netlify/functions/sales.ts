@@ -145,7 +145,34 @@ async function saveSale(sale: GarageSale) {
   }
 
   const sheet = sheetDoc.sheetsByIndex[0];
-  await sheet.addRow(sale as any);
+
+  // Detect actual column headers so we write to the right columns.
+  // Sheets may use either "date"/"time" or "startDate"/"endDate"/"startTime"/"endTime".
+  await sheet.loadHeaderRow();
+  const headers = sheet.headerValues.map((h) => h.toLowerCase());
+
+  const rowData: Record<string, string | number> = {
+    id: sale.id,
+    title: sale.title,
+    description: sale.description,
+    address: sale.address,
+    lat: sale.lat,
+    lng: sale.lng,
+    createdAt: sale.createdAt,
+  };
+
+  if (headers.includes('startdate')) {
+    rowData.startDate = sale.startDate;
+    rowData.endDate = sale.endDate || sale.startDate;
+    rowData.startTime = sale.startTime || '';
+    rowData.endTime = sale.endTime || '';
+  } else {
+    // Legacy "date"/"time" columns
+    rowData.date = sale.startDate;
+    rowData.time = sale.startTime || '';
+  }
+
+  await sheet.addRow(rowData);
 }
 
 const handler: Handler = async (event) => {
