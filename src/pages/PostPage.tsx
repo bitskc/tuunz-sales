@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, Calendar, Clock, AlignLeft, Type, Loader2, ArrowRight } from 'lucide-react';
+import { MapPin, Calendar, Clock, AlignLeft, Type, Loader2, ArrowRight, ImagePlus, X } from 'lucide-react';
 import { nextSaturday, nextSunday, addWeeks, format, isSaturday } from 'date-fns';
 import { useIdentity } from '../identity';
 import { setPageSeo } from '../utils/seo';
+import { resizeImage } from '../utils/resizeImage';
+import { supabase } from '../supabase';
 
 interface Suggestion {
   label: string;
@@ -63,6 +65,10 @@ export default function PostPage() {
   const [query, setQuery] = useState('');
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
   const [addressFocused, setAddressFocused] = useState(false);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const autoSubmitStartedRef = useRef(false);
   const hadDateBeforeRef = useRef(false);
 
@@ -195,7 +201,7 @@ export default function PostPage() {
 
   const showSavedAddresses = addressFocused && formData.address.length < 3 && savedAddresses.length > 0 && suggestions.length === 0;
 
-  const submitSale = async (draft: DraftSubmission) => {
+  const submitSale = async (draft: DraftSubmission, filesToUpload: File[] = []) => {
     let lat = draft.selectedCoords?.lat;
     let lng = draft.selectedCoords?.lng;
 
@@ -219,6 +225,36 @@ export default function PostPage() {
       throw new Error('Please log in to submit your sale.');
     }
 
+    // Generate client-side ID so we can use it for image paths
+    const saleId = crypto.randomUUID();
+
+    // Upload images to Supabase Storage
+    const imageUrls: string[] = [];
+    if (filesToUpload.length > 0) {
+      setUploading(true);
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      if (currentUser) {
+        for (let i = 0; i < filesToUpload.length; i++) {
+          try {
+            const blob = await resizeImage(filesToUpload[i]);
+            const path = `${currentUser.id}/${saleId}/${i}.jpg`;
+            const { error: uploadErr } = await supabase.storage
+              .from('sale-images')
+              .upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+            if (!uploadErr) {
+              const { data: { publicUrl } } = supabase.storage
+                .from('sale-images')
+                .getPublicUrl(path);
+              imageUrls.push(publicUrl);
+            }
+          } catch (e) {
+            console.error('Failed to upload image', i, e);
+          }
+        }
+      }
+      setUploading(false);
+    }
+
     const makeRequest = async (jwt: string) =>
       fetch('/.netlify/functions/sales', {
         method: 'POST',
@@ -227,10 +263,12 @@ export default function PostPage() {
           Authorization: `Bearer ${jwt}`,
         },
         body: JSON.stringify({
+          id: saleId,
           ...draft.formData,
           lat,
           lng,
           endDate: draft.formData.endDate || draft.formData.startDate,
+          images: imageUrls,
         }),
       });
 
@@ -276,12 +314,12 @@ export default function PostPage() {
 
     setLoading(true);
     try {
-      await submitSale(draft);
+      await submitSale(draft, selectedFiles);
       if (formData.address && selectedCoords) {
         saveAddress(formData.address, selectedCoords.lat, selectedCoords.lng);
       }
       clearDraft();
-      navigate('/list');
+      navigate('/cards');
     } catch (err: any) {
       console.error(err);
       setError(err.message || 'An unexpected error occurred.');
@@ -310,7 +348,7 @@ export default function PostPage() {
       submitSale(draft)
         .then(() => {
           clearDraft();
-          navigate('/list');
+          navigate('/cards');
         })
         .catch((err: any) => {
           console.error(err);
@@ -330,8 +368,7 @@ export default function PostPage() {
       <div className="max-w-2xl mx-auto px-4">
         <div className="bg-white rounded-2xl shadow-sm border border-zinc-200 overflow-hidden">
           <div className="p-8 border-b border-zinc-100">
-            <h1 className="text-3xl font-bold tracking-tight text-zinc-900 mb-2 flex items-center gap-2">
-              <img src="/Tuunz_with_excla.avif" alt="Tuunz" className="h-8 w-auto" />
+            <h1 className="text-3xl font-bold tracking-tight text-zinc-900 mb-2">
               Post a Garage Sale
             </h1>
             <p className="text-zinc-500">
@@ -416,6 +453,56 @@ export default function PostPage() {
                     className="pl-10 block w-full border border-zinc-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm"
                     placeholder="What are you selling? Furniture, clothes, electronics..."
                   />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-zinc-700 mb-1">
+                  Photos <span className="text-zinc-400 font-normal">(optional, up to 4)</span>
+                </label>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files ?? []);
+                    const next = [...selectedFiles, ...files].slice(0, 4);
+                    setSelectedFiles(next);
+                    setPreviews(next.map((f) => URL.createObjectURL(f)));
+                    e.target.value = '';
+                  }}
+                />
+                <div className="flex flex-wrap gap-2">
+                  {previews.map((src, i) => (
+                    <div key={i} className="relative w-24 h-24 rounded-lg overflow-hidden border border-zinc-200 flex-shrink-0">
+                      <img src={src} alt={`Preview ${i + 1}`} className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextFiles = selectedFiles.filter((_, j) => j !== i);
+                          const nextPreviews = previews.filter((_, j) => j !== i);
+                          URL.revokeObjectURL(previews[i]);
+                          setSelectedFiles(nextFiles);
+                          setPreviews(nextPreviews);
+                        }}
+                        className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-0.5 hover:bg-black/80"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                  {selectedFiles.length < 4 && (
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="w-24 h-24 rounded-lg border-2 border-dashed border-zinc-300 hover:border-zinc-400 flex flex-col items-center justify-center gap-1 text-zinc-400 hover:text-zinc-500 transition-colors flex-shrink-0"
+                    >
+                      <ImagePlus className="w-6 h-6" />
+                      <span className="text-xs">Add photo</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -617,10 +704,15 @@ export default function PostPage() {
             <div className="pt-4">
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || uploading}
                 className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-zinc-900 hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-zinc-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
-                {loading ? (
+                {uploading ? (
+                  <>
+                    <Loader2 className="animate-spin -ml-1 mr-2 h-5 w-5 text-white" />
+                    Uploading photos...
+                  </>
+                ) : loading ? (
                   <>
                     <Loader2 className="animate-spin -ml-1 mr-2 h-5 w-5 text-white" />
                     Posting...

@@ -17,11 +17,12 @@ export interface GarageSale {
   startTime?: string;
   endTime?: string;
   createdAt: string;
+  images?: string[];
 }
 
 const TIME_FORMATS = ['HH:mm', 'H:mm', 'h:mm a', 'hh:mm a'];
 
-const EXPECTED_HEADERS = ['id', 'title', 'description', 'address', 'lat', 'lng', 'startDate', 'endDate', 'startTime', 'endTime', 'createdAt'];
+const EXPECTED_HEADERS = ['id', 'title', 'description', 'address', 'lat', 'lng', 'startDate', 'endDate', 'startTime', 'endTime', 'createdAt', 'images'];
 
 async function initGoogleSheets() {
   const email = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
@@ -139,6 +140,7 @@ async function getSales(): Promise<GarageSale[]> {
       startTime: row.get('startTime'),
       endTime: row.get('endTime'),
       createdAt: row.get('createdAt'),
+      images: (() => { try { return JSON.parse(row.get('images') || '[]'); } catch { return []; } })(),
     }));
   } catch (error) {
     console.error('Error fetching sales:', error);
@@ -153,7 +155,7 @@ async function saveSale(sale: GarageSale) {
   }
 
   const sheet = sheetDoc.sheetsByIndex[0];
-  await sheet.addRow(sale as any);
+  await sheet.addRow({ ...sale, images: JSON.stringify(sale.images ?? []) } as any);
 }
 
 const handler: Handler = async (event) => {
@@ -199,6 +201,7 @@ const handler: Handler = async (event) => {
     try {
       const parsed = JSON.parse(event.body);
       const {
+        id: clientId,
         title,
         description,
         address,
@@ -208,6 +211,7 @@ const handler: Handler = async (event) => {
         endDate,
         startTime,
         endTime,
+        images,
       } = parsed;
 
       if (!title || !description || !address || lat === undefined || lng === undefined || !startDate) {
@@ -215,7 +219,7 @@ const handler: Handler = async (event) => {
       }
 
       const newSale: GarageSale = {
-        id: crypto.randomUUID(),
+        id: clientId || crypto.randomUUID(),
         title,
         description,
         address,
@@ -226,6 +230,7 @@ const handler: Handler = async (event) => {
         startTime,
         endTime,
         createdAt: new Date().toISOString(),
+        images: Array.isArray(images) ? images : [],
       };
 
       await saveSale(newSale);

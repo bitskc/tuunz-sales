@@ -70,7 +70,6 @@ export default function MapPage() {
         <div className="max-w-5xl mx-auto">
           <div className="flex items-center gap-2 mb-3">
             <Filter className="w-4 h-4 text-zinc-500" />
-            <img src="/Tuunz_with_excla.avif" alt="Tuunz" className="h-6 w-auto" />
             <h2 className="text-lg font-semibold text-zinc-900">Filter sales</h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -118,12 +117,12 @@ export default function MapPage() {
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-900"></div>
         </div>
       ) : (
-        <div className="flex-1" style={{ minHeight: '360px', height: 'calc(100vh - 12rem)' }}>
+        <div className="flex-1 relative">
           <MapContainer
             center={filteredSales.length > 0 ? [filteredSales[0].lat, filteredSales[0].lng] : center}
             zoom={filteredSales.length > 0 ? 12 : zoom}
             scrollWheelZoom={true}
-            style={{ width: '100%', height: '100%' }}
+            style={{ position: 'absolute', inset: 0 }}
             className="z-0"
           >
             <TileLayer
@@ -134,6 +133,9 @@ export default function MapPage() {
               <Marker key={sale.id} position={[sale.lat, sale.lng]}>
                 <Popup className="custom-popup">
                   <div className="p-1">
+                    {sale.images?.[0] && (
+                      <img src={sale.images[0]} alt={sale.title} className="w-full max-h-32 object-cover rounded mb-2" />
+                    )}
                     <h3 className="font-bold text-lg mb-1">{sale.title}</h3>
                     <p className="text-sm text-zinc-600 mb-2">{sale.description}</p>
                     <div className="flex items-start gap-2 text-sm text-zinc-500 mb-1">

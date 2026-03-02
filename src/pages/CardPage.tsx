@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { GarageSale, SaleFilters } from '../types';
-import { MapPin, Calendar, Clock, Navigation, Filter, Heart } from 'lucide-react';
+import { MapPin, Calendar, Clock, Navigation, Heart } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { isSaleActive, saleMatchesFilters, saleTimeDisplay } from '../utils/sales';
 import { setPageSeo } from '../utils/seo';
 import { useIdentity } from '../identity';
 import { useSavedSales } from '../hooks/useSavedSales';
+import SaleDetailModal from '../components/SaleDetailModal';
 
 export default function CardPage() {
   const [sales, setSales] = useState<GarageSale[]>([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState<SaleFilters>({ search: '', city: '', zip: '' });
+  const [selectedSale, setSelectedSale] = useState<GarageSale | null>(null);
   const { user, login } = useIdentity();
   const { toggleSave, isSaved } = useSavedSales();
 
@@ -61,9 +63,7 @@ export default function CardPage() {
       <div className="max-w-5xl mx-auto px-4">
         <div className="flex flex-col gap-4 mb-8">
           <div className="flex items-start justify-between gap-4 flex-wrap">
-            <h1 className="text-3xl font-bold tracking-tight text-zinc-900 flex items-center gap-2">
-              <Filter className="w-5 h-5 text-zinc-500" />
-              <img src="/Tuunz_with_excla.avif" alt="Tuunz" className="h-8 w-auto" />
+            <h1 className="text-3xl font-bold tracking-tight text-zinc-900">
               Garage Sales
             </h1>
           </div>
@@ -123,8 +123,12 @@ export default function CardPage() {
             {filteredSales.map((sale) => (
               <div
                 key={sale.id}
-                className="bg-white rounded-xl border border-zinc-200 overflow-hidden hover:shadow-md transition-shadow flex flex-col"
+                className="bg-white rounded-xl border border-zinc-200 overflow-hidden hover:shadow-md transition-shadow flex flex-col cursor-pointer"
+                onClick={() => setSelectedSale(sale)}
               >
+                {sale.images?.[0] && (
+                  <img src={sale.images[0]} alt={sale.title} className="w-full aspect-video object-cover" />
+                )}
                 <div className="p-6 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="font-bold text-xl mb-2 line-clamp-2 text-zinc-900">
@@ -132,7 +136,7 @@ export default function CardPage() {
                     </h3>
                     <button
                       type="button"
-                      onClick={() => user ? toggleSave(sale.id) : login()}
+                      onClick={(e) => { e.stopPropagation(); user ? toggleSave(sale.id) : login(); }}
                       className="flex-shrink-0 p-1 -mt-1 -mr-1"
                       title={isSaved(sale.id) ? 'Remove from saved' : 'Save this sale'}
                     >
@@ -162,6 +166,7 @@ export default function CardPage() {
                     href={`https://www.google.com/maps/dir/?api=1&destination=${sale.lat},${sale.lng}`}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
                     className="flex items-center justify-center gap-2 w-full bg-white text-zinc-900 border border-zinc-300 py-2 px-4 rounded-md text-sm font-medium hover:bg-zinc-100 transition-colors"
                   >
                     <Navigation className="w-4 h-4" />
@@ -173,6 +178,9 @@ export default function CardPage() {
           </div>
         )}
       </div>
+      {selectedSale && (
+        <SaleDetailModal sale={selectedSale} onClose={() => setSelectedSale(null)} />
+      )}
     </div>
   );
 }

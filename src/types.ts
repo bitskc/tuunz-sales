@@ -10,6 +10,7 @@ export interface GarageSale {
   startTime?: string;
   endTime?: string;
   createdAt: string;
+  images?: string[];
 }
 
 export interface SaleFilters {

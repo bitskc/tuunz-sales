@@ -6,10 +6,12 @@ import { saleTimeDisplay } from '../utils/sales';
 import { setPageSeo } from '../utils/seo';
 import { useIdentity } from '../identity';
 import { useSavedSales } from '../hooks/useSavedSales';
+import SaleDetailModal from '../components/SaleDetailModal';
 
 export default function SavedPage() {
   const [sales, setSales] = useState<GarageSale[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedSale, setSelectedSale] = useState<GarageSale | null>(null);
   const { user, login } = useIdentity();
   const { savedIds, toggleSave, isSaved } = useSavedSales();
 
@@ -70,7 +72,6 @@ export default function SavedPage() {
         <div className="flex flex-col gap-4 mb-8">
           <h1 className="text-3xl font-bold tracking-tight text-zinc-900 flex items-center gap-2">
             <Bookmark className="w-5 h-5 text-zinc-500" />
-            <img src="/Tuunz_with_excla.avif" alt="Tuunz" className="h-8 w-auto" />
             Saved Sales
           </h1>
           <p className="text-sm text-zinc-600">
@@ -93,14 +94,18 @@ export default function SavedPage() {
             {savedSales.map((sale) => (
               <div
                 key={sale.id}
-                className="bg-white rounded-xl border border-zinc-200 overflow-hidden hover:shadow-md transition-shadow flex flex-col"
+                className="bg-white rounded-xl border border-zinc-200 overflow-hidden hover:shadow-md transition-shadow flex flex-col cursor-pointer"
+                onClick={() => setSelectedSale(sale)}
               >
+                {sale.images?.[0] && (
+                  <img src={sale.images[0]} alt={sale.title} className="w-full aspect-video object-cover" />
+                )}
                 <div className="p-6 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="font-bold text-xl mb-2 line-clamp-2 text-zinc-900">{sale.title}</h3>
                     <button
                       type="button"
-                      onClick={() => toggleSave(sale.id)}
+                      onClick={(e) => { e.stopPropagation(); toggleSave(sale.id); }}
                       className="flex-shrink-0 p-1 -mt-1 -mr-1"
                       title="Remove from saved"
                     >
@@ -139,6 +144,9 @@ export default function SavedPage() {
           </div>
         )}
       </div>
+      {selectedSale && (
+        <SaleDetailModal sale={selectedSale} onClose={() => setSelectedSale(null)} />
+      )}
     </div>
   );
 }

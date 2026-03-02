@@ -10,9 +10,6 @@ export default function Layout() {
         <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <img src="/Tuunz_with_excla.avif" alt="Tuunz" className="h-8 w-auto" />
-            <span className="text-zinc-500 text-sm font-medium ml-2 hidden sm:inline-block">
-              Garage Sales
-            </span>
           </div>
           <nav className="flex items-center gap-1">
             <NavLink
@@ -92,9 +89,14 @@ export default function Layout() {
                 login();
               }}
               className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 ml-1"
+              title={user ? `Signed in as ${user.email} — click to sign out` : 'Sign in'}
             >
               {user ? <LogOut className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
-              <span className="hidden sm:inline">{user ? 'Logout' : 'Login'}</span>
+              {user ? (
+                <span className="hidden sm:inline max-w-[120px] truncate">{user.email}</span>
+              ) : (
+                <span className="hidden sm:inline">Login</span>
+              )}
             </button>
           </nav>
         </div>

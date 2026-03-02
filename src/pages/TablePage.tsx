@@ -6,6 +6,7 @@ import { isSaleActive, saleMatchesFilters, saleTimeDisplay } from '../utils/sale
 import { setPageSeo } from '../utils/seo';
 import { useIdentity } from '../identity';
 import { useSavedSales } from '../hooks/useSavedSales';
+import SaleDetailModal from '../components/SaleDetailModal';
 
 type SortKey = 'title' | 'address' | 'startDate';
 type SortDir = 'asc' | 'desc';
@@ -16,6 +17,7 @@ export default function TablePage() {
   const [filters, setFilters] = useState<SaleFilters>({ search: '', city: '', zip: '' });
   const [sortKey, setSortKey] = useState<SortKey>('startDate');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
+  const [selectedSale, setSelectedSale] = useState<GarageSale | null>(null);
   const { user, login } = useIdentity();
   const { toggleSave, isSaved } = useSavedSales();
 
@@ -85,12 +87,10 @@ export default function TablePage() {
 
   return (
     <div className="flex-1 bg-zinc-50 py-8">
-      <div className="max-w-5xl mx-auto px-4">
+      <div className="max-w-7xl mx-auto px-4">
         <div className="flex flex-col gap-4 mb-8">
           <div className="flex items-start justify-between gap-4 flex-wrap">
-            <h1 className="text-3xl font-bold tracking-tight text-zinc-900 flex items-center gap-2">
-              <Filter className="w-5 h-5 text-zinc-500" />
-              <img src="/Tuunz_with_excla.avif" alt="Tuunz" className="h-8 w-auto" />
+            <h1 className="text-3xl font-bold tracking-tight text-zinc-900">
               Garage Sales
             </h1>
           </div>
@@ -161,24 +161,34 @@ export default function TablePage() {
                   </thead>
                   <tbody className="divide-y divide-zinc-100">
                     {filteredSales.map((sale) => (
-                      <tr key={sale.id} className="hover:bg-zinc-50 transition-colors">
-                        <td className="px-4 py-3">
-                          <div className="font-medium text-zinc-900 line-clamp-1">{sale.title}</div>
-                          <div className="text-zinc-500 text-xs line-clamp-1 mt-0.5">{sale.description}</div>
+                      <tr key={sale.id} className="hover:bg-zinc-50 transition-colors cursor-pointer" onClick={() => setSelectedSale(sale)}>
+                        <td className="px-5 py-4">
+                          <div className="font-semibold text-zinc-900">{sale.title}</div>
+                          <div className="text-zinc-500 text-sm line-clamp-2 mt-0.5 max-w-md">{sale.description}</div>
                         </td>
-                        <td className="px-4 py-3 text-zinc-600">{sale.address}</td>
-                        <td className="px-4 py-3 text-zinc-600 whitespace-nowrap">{dateDisplay(sale)}</td>
-                        <td className="px-4 py-3 text-zinc-600 whitespace-nowrap">{saleTimeDisplay(sale)}</td>
-                        <td className="px-4 py-3 text-right">
-                          <a
-                            href={`https://www.google.com/maps/dir/?api=1&destination=${sale.lat},${sale.lng}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-zinc-600 hover:text-zinc-900 text-xs font-medium"
-                          >
-                            <Navigation className="w-3.5 h-3.5" />
-                            Go
-                          </a>
+                        <td className="px-5 py-4 text-zinc-600 text-sm">{sale.address}</td>
+                        <td className="px-5 py-4 text-zinc-600 text-sm whitespace-nowrap">{dateDisplay(sale)}</td>
+                        <td className="px-5 py-4 text-zinc-600 text-sm whitespace-nowrap">{saleTimeDisplay(sale)}</td>
+                        <td className="px-5 py-4 text-right">
+                          <div className="flex items-center justify-end gap-3">
+                            <button
+                              type="button"
+                              onClick={(e) => { e.stopPropagation(); user ? toggleSave(sale.id) : login(); }}
+                              title={isSaved(sale.id) ? 'Remove from saved' : 'Save this sale'}
+                            >
+                              <Heart className={`w-4 h-4 ${isSaved(sale.id) ? 'fill-red-500 text-red-500' : 'text-zinc-300 hover:text-red-400'} transition-colors`} />
+                            </button>
+                            <a
+                              href={`https://www.google.com/maps/dir/?api=1&destination=${sale.lat},${sale.lng}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center gap-1 text-zinc-600 hover:text-zinc-900 text-sm font-medium"
+                            >
+                              <Navigation className="w-3.5 h-3.5" />
+                              Directions
+                            </a>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -222,6 +232,9 @@ export default function TablePage() {
           </>
         )}
       </div>
+      {selectedSale && (
+        <SaleDetailModal sale={selectedSale} onClose={() => setSelectedSale(null)} />
+      )}
     </div>
   );
 }
