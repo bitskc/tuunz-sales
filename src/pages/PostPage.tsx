@@ -7,6 +7,7 @@ import { setPageSeo } from '../utils/seo';
 
 interface Suggestion {
   label: string;
+  fullLabel: string;
   lat: string;
   lon: string;
 }

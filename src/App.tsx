@@ -6,7 +6,8 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/Layout';
 import MapPage from './pages/MapPage';
-import ListPage from './pages/ListPage';
+import CardPage from './pages/CardPage';
+import TablePage from './pages/TablePage';
 import PostPage from './pages/PostPage';
 
 export default function App() {
@@ -14,9 +15,10 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Layout />}>
-          <Route index element={<Navigate to="/list" replace />} />
+          <Route index element={<Navigate to="/cards" replace />} />
           <Route path="map" element={<MapPage />} />
-          <Route path="list" element={<ListPage />} />
+          <Route path="cards" element={<CardPage />} />
+          <Route path="table" element={<TablePage />} />
           <Route path="post" element={<PostPage />} />
         </Route>
       </Routes>

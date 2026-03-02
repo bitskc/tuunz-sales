@@ -5,16 +5,16 @@ import { format, parseISO } from 'date-fns';
 import { isSaleActive, saleMatchesFilters, saleTimeDisplay } from '../utils/sales';
 import { setPageSeo } from '../utils/seo';
 
-export default function ListPage() {
+export default function CardPage() {
   const [sales, setSales] = useState<GarageSale[]>([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState<SaleFilters>({ search: '', city: '', zip: '' });
 
   useEffect(() => {
     setPageSeo(
-      'Local Garage Sale Listings',
+      'Garage Sales – Card View',
       'Search local garage sales by city, ZIP, and date to find nearby deals.',
-      '/list'
+      '/cards'
     );
   }, []);
 

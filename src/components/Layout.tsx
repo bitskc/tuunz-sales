@@ -1,5 +1,5 @@
 import { Outlet, NavLink } from 'react-router-dom';
-import { Map, List, PlusCircle, LogIn, LogOut } from 'lucide-react';
+import { Map, LayoutGrid, TableProperties, PlusCircle, LogIn, LogOut } from 'lucide-react';
 import { useIdentity } from '../identity';
 
 export default function Layout() {
@@ -29,7 +29,7 @@ export default function Layout() {
               <span className="hidden sm:inline">Map</span>
             </NavLink>
             <NavLink
-              to="/list"
+              to="/cards"
               className={({ isActive }) =>
                 `flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                   isActive
@@ -38,7 +38,20 @@ export default function Layout() {
                 }`
               }
             >
-              <List className="w-4 h-4" />
+              <LayoutGrid className="w-4 h-4" />
+              <span className="hidden sm:inline">Cards</span>
+            </NavLink>
+            <NavLink
+              to="/table"
+              className={({ isActive }) =>
+                `flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                  isActive
+                    ? 'bg-zinc-100 text-zinc-900'
+                    : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50'
+                }`
+              }
+            >
+              <TableProperties className="w-4 h-4" />
               <span className="hidden sm:inline">List</span>
             </NavLink>
             <NavLink

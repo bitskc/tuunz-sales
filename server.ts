@@ -133,13 +133,29 @@ app.get('/api/geocode', async (req, res) => {
   }
 
   try {
-    const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}`, {
+    const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&q=${encodeURIComponent(q)}`, {
       headers: {
         'User-Agent': 'TuunzGarageSales/1.0'
       }
     });
-    const data = await response.json();
-    res.json(data);
+    const data = (await response.json()) as any[];
+    const suggestions = data.map((item: any) => {
+      const addr = item.address;
+      const parts: string[] = [];
+      const house = [addr?.house_number, addr?.road].filter(Boolean).join(' ');
+      if (house) parts.push(house);
+      const city = addr?.city || addr?.town || addr?.village || addr?.hamlet;
+      if (city) parts.push(city);
+      if (addr?.state) parts.push(addr.state);
+      if (addr?.postcode) parts.push(addr.postcode);
+      return {
+        label: parts.length >= 2 ? parts.join(', ') : item.display_name,
+        fullLabel: item.display_name,
+        lat: item.lat,
+        lon: item.lon,
+      };
+    });
+    res.json(suggestions);
   } catch (error) {
     console.error('Geocoding error:', error);
     res.status(500).json({ error: 'Geocoding failed' });

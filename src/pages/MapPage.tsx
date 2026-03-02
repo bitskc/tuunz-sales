@@ -118,12 +118,13 @@ export default function MapPage() {
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-900"></div>
         </div>
       ) : (
-        <div className="flex-1 min-h-[360px]">
+        <div className="flex-1" style={{ minHeight: '360px', height: 'calc(100vh - 12rem)' }}>
           <MapContainer
             center={filteredSales.length > 0 ? [filteredSales[0].lat, filteredSales[0].lng] : center}
             zoom={filteredSales.length > 0 ? 12 : zoom}
             scrollWheelZoom={true}
-            className="w-full h-full z-0"
+            style={{ width: '100%', height: '100%' }}
+            className="z-0"
           >
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
