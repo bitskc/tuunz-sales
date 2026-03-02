@@ -70,7 +70,7 @@ export default function SavedPage() {
         <div className="flex flex-col gap-4 mb-8">
           <h1 className="text-3xl font-bold tracking-tight text-zinc-900 flex items-center gap-2">
             <Bookmark className="w-5 h-5 text-zinc-500" />
-            <img src="/tuunz-logo.svg" alt="Tuunz" className="h-8 w-auto" />
+            <img src="/Tuunz_with_excla.avif" alt="Tuunz" className="h-8 w-auto" />
             Saved Sales
           </h1>
           <p className="text-sm text-zinc-600">

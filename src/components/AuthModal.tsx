@@ -66,7 +66,7 @@ export default function AuthModal({ onClose }: Props) {
     >
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden">
         <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-zinc-100">
-          <img src="/tuunz-logo.svg" alt="Tuunz" className="h-7 w-auto" />
+          <img src="/Tuunz_with_excla.avif" alt="Tuunz" className="h-7 w-auto" />
           <button
             type="button"
             onClick={onClose}

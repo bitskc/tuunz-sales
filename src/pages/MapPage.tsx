@@ -70,7 +70,7 @@ export default function MapPage() {
         <div className="max-w-5xl mx-auto">
           <div className="flex items-center gap-2 mb-3">
             <Filter className="w-4 h-4 text-zinc-500" />
-            <img src="/tuunz-logo.svg" alt="Tuunz" className="h-6 w-auto" />
+            <img src="/Tuunz_with_excla.avif" alt="Tuunz" className="h-6 w-auto" />
             <h2 className="text-lg font-semibold text-zinc-900">Filter sales</h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

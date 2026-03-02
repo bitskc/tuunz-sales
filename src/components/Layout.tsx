@@ -9,7 +9,7 @@ export default function Layout() {
       <header className="border-b border-zinc-200 sticky top-0 bg-white z-50">
         <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <img src="/tuunz-logo.svg" alt="Tuunz" className="h-8 w-auto" />
+            <img src="/Tuunz_with_excla.avif" alt="Tuunz" className="h-8 w-auto" />
             <span className="text-zinc-500 text-sm font-medium ml-2 hidden sm:inline-block">
               Garage Sales
             </span>
