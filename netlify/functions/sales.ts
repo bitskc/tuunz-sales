@@ -22,11 +22,7 @@ const TIME_FORMATS = ['HH:mm', 'H:mm', 'h:mm a', 'hh:mm a'];
 
 const EXPECTED_HEADERS = ['id', 'title', 'description', 'address', 'lat', 'lng', 'startDate', 'endDate', 'startTime', 'endTime', 'createdAt'];
 
-let doc: GoogleSpreadsheet | null = null;
-
 async function initGoogleSheets() {
-  if (doc) return doc;
-
   const email = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
   const key = process.env.GOOGLE_PRIVATE_KEY;
   const sheetId = process.env.GOOGLE_SPREADSHEET_ID;
@@ -44,7 +40,7 @@ async function initGoogleSheets() {
       scopes: ['https://www.googleapis.com/auth/spreadsheets'],
     });
 
-    doc = new GoogleSpreadsheet(sheetId, serviceAccountAuth);
+    const doc = new GoogleSpreadsheet(sheetId, serviceAccountAuth);
     await doc.loadInfo();
 
     // Ensure the sheet has the correct headers
@@ -62,7 +58,6 @@ async function initGoogleSheets() {
     return doc;
   } catch (error) {
     console.error('Failed to initialize Google Sheets:', error);
-    doc = null;
     return null;
   }
 }
