@@ -170,7 +170,26 @@ const handler: Handler = async (event) => {
   }
 
   if (event.httpMethod === 'POST') {
-    const user = (event as any).clientContext?.user;
+    // Netlify's automatic clientContext.user population can be unreliable,
+    // so fall back to manually decoding the JWT from the Authorization header.
+    let user = (event as any).clientContext?.user;
+    if (!user) {
+      const authHeader = event.headers?.authorization || event.headers?.Authorization;
+      if (authHeader?.startsWith('Bearer ')) {
+        try {
+          const token = authHeader.slice(7);
+          const payloadB64 = token.split('.')[1];
+          if (payloadB64) {
+            const payload = JSON.parse(Buffer.from(payloadB64, 'base64').toString());
+            if (payload.sub) {
+              user = { sub: payload.sub, email: payload.email };
+            }
+          }
+        } catch (e) {
+          console.error('Failed to decode JWT:', e);
+        }
+      }
+    }
     if (!user) {
       return { statusCode: 401, body: 'Unauthorized' };
     }
