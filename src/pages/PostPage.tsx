@@ -30,7 +30,7 @@ const PENDING_SUBMIT_KEY = 'tuunz_post_pending_submit_v1';
 
 export default function PostPage() {
   const navigate = useNavigate();
-  const { user, login, getToken, authReady, authError } = useIdentity();
+  const { user, login, getToken, authReady, authEnabled, authError } = useIdentity();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
@@ -252,17 +252,24 @@ export default function PostPage() {
             </p>
             {!user && (
               <div className="mt-4 inline-flex items-center gap-2 text-sm text-zinc-700 bg-zinc-100 px-3 py-2 rounded-md">
-                Please log in to post.{' '}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const opened = login();
-                    if (!opened) setError(authError || 'Login is not available right now.');
-                  }}
-                  className="font-semibold text-zinc-900 inline-flex items-center gap-1"
-                >
-                  Open login <ArrowRight className="w-4 h-4" />
-                </button>
+                {authError ? (
+                  <span className="text-red-600">{authError}</span>
+                ) : (
+                  <>
+                    Please log in to post.{' '}
+                    <button
+                      type="button"
+                      disabled={!authReady || !authEnabled}
+                      onClick={() => {
+                        const opened = login();
+                        if (!opened) setError(authError || 'Login is not available right now.');
+                      }}
+                      className="font-semibold text-zinc-900 inline-flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Open login <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>

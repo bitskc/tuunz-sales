@@ -26,44 +26,50 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
       '/.netlify/identity'
     ).replace(/\/$/, '');
 
-    const onLogin = (user: User) => {
-      setUser(user);
+    const onLogin = (u: User) => {
+      if (mounted) setUser(u);
       netlifyIdentity.close();
     };
-    const onLogout = () => setUser(null);
+    const onLogout = () => {
+      if (mounted) setUser(null);
+    };
+    const onInit = (u: User | null) => {
+      if (!mounted) return;
+      setUser(u);
+      setAuthReady(true);
+      setAuthEnabled(true);
+      setAuthError(null);
+    };
     const onError = (err: unknown) => {
       console.error('Netlify Identity error', err);
       const message = err instanceof Error ? err.message : String(err);
-      if (message.toLowerCase().includes('failed to load settings')) {
+      if (mounted && message.toLowerCase().includes('failed to load settings')) {
+        setAuthEnabled(false);
         setAuthError(
           'Login is not available right now. Enable Netlify Identity for this site to allow posting.'
         );
+        setAuthReady(true);
       }
     };
 
-    async function initIdentity() {
-      try {
-        netlifyIdentity.init({ APIUrl: endpoint });
-        netlifyIdentity.on('login', onLogin);
-        netlifyIdentity.on('logout', onLogout);
-        netlifyIdentity.on('error', onError);
-        if (!mounted) return;
-        setAuthEnabled(true);
-        setAuthError(null);
-      } catch (err) {
-        console.error('Failed to initialize Netlify Identity', err);
-        if (!mounted) return;
-        setAuthEnabled(true);
-        setAuthError(null);
-      } finally {
-        if (mounted) setAuthReady(true);
+    try {
+      netlifyIdentity.on('init', onInit);
+      netlifyIdentity.on('login', onLogin);
+      netlifyIdentity.on('logout', onLogout);
+      netlifyIdentity.on('error', onError);
+      netlifyIdentity.init({ APIUrl: endpoint });
+    } catch (err) {
+      console.error('Failed to initialize Netlify Identity', err);
+      if (mounted) {
+        setAuthEnabled(false);
+        setAuthError('Login failed to initialize.');
+        setAuthReady(true);
       }
     }
 
-    initIdentity();
-
     return () => {
       mounted = false;
+      netlifyIdentity.off('init', onInit);
       netlifyIdentity.off('login', onLogin);
       netlifyIdentity.off('logout', onLogout);
       netlifyIdentity.off('error', onError);
@@ -72,6 +78,7 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
 
   const login = () => {
     if (user) return true;
+    if (!authEnabled) return false;
     try {
       netlifyIdentity.open();
       return true;
