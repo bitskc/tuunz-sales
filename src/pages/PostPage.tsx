@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MapPin, Calendar, Clock, AlignLeft, Type, Loader2, ArrowRight } from 'lucide-react';
+import { nextSaturday, nextSunday, addWeeks, format, isSaturday } from 'date-fns';
 import { useIdentity } from '../identity';
 import { setPageSeo } from '../utils/seo';
 
@@ -25,8 +26,30 @@ interface DraftSubmission {
   selectedCoords: { lat: number; lng: number } | null;
 }
 
+interface SavedAddress {
+  label: string;
+  lat: number;
+  lng: number;
+}
+
 const DRAFT_KEY = 'tuunz_post_draft_v1';
 const PENDING_SUBMIT_KEY = 'tuunz_post_pending_submit_v1';
+const SAVED_ADDRESSES_KEY = 'tuunz_saved_addresses_v1';
+
+const TIME_OPTIONS: { value: string; label: string }[] = (() => {
+  const opts: { value: string; label: string }[] = [];
+  for (let h = 6; h <= 20; h++) {
+    for (const m of [0, 30]) {
+      if (h === 20 && m === 30) continue;
+      const value = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      const hour12 = h % 12 === 0 ? 12 : h % 12;
+      const ampm = h < 12 ? 'AM' : 'PM';
+      const label = `${hour12}:${String(m).padStart(2, '0')} ${ampm}`;
+      opts.push({ value, label });
+    }
+  }
+  return opts;
+})();
 
 export default function PostPage() {
   const navigate = useNavigate();
@@ -37,7 +60,10 @@ export default function PostPage() {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [selectedCoords, setSelectedCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [query, setQuery] = useState('');
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const [addressFocused, setAddressFocused] = useState(false);
   const autoSubmitStartedRef = useRef(false);
+  const hadDateBeforeRef = useRef(false);
 
   const [formData, setFormData] = useState<FormDataState>({
     title: '',
@@ -66,12 +92,20 @@ export default function PostPage() {
       '/post'
     );
 
+    try {
+      const savedRaw = localStorage.getItem(SAVED_ADDRESSES_KEY);
+      if (savedRaw) setSavedAddresses(JSON.parse(savedRaw) as SavedAddress[]);
+    } catch { /* ignore */ }
+
     const raw = localStorage.getItem(DRAFT_KEY);
     if (!raw) return;
 
     try {
       const draft = JSON.parse(raw) as DraftSubmission;
-      if (draft?.formData) setFormData(draft.formData);
+      if (draft?.formData) {
+        setFormData(draft.formData);
+        if (draft.formData.startDate) hadDateBeforeRef.current = true;
+      }
       if (draft?.selectedCoords) setSelectedCoords(draft.selectedCoords);
       if (localStorage.getItem(PENDING_SUBMIT_KEY) === '1') {
         setInfo('Saved draft found. Sign in to submit it automatically.');
@@ -102,11 +136,63 @@ export default function PostPage() {
     };
   }, [query]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const next = { ...formData, [e.target.name]: e.target.value };
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    let next = { ...formData, [name]: value };
+
+    if (name === 'startDate' && value && !next.endDate) {
+      next = { ...next, endDate: value };
+    }
+
+    if ((name === 'startDate' || name === 'endDate') && value && !hadDateBeforeRef.current) {
+      hadDateBeforeRef.current = true;
+      if (!next.startTime) next = { ...next, startTime: '08:00' };
+      if (!next.endTime) next = { ...next, endTime: '14:00' };
+    }
+
     setFormData(next);
     saveDraft(next, selectedCoords);
   };
+
+  const saveAddress = (label: string, lat: number, lng: number) => {
+    const existing = savedAddresses.filter((a) => a.label !== label);
+    const updated = [{ label, lat, lng }, ...existing].slice(0, 5);
+    setSavedAddresses(updated);
+    localStorage.setItem(SAVED_ADDRESSES_KEY, JSON.stringify(updated));
+  };
+
+  const todayStr = format(new Date(), 'yyyy-MM-dd');
+
+  const getQuickDates = () => {
+    const today = new Date();
+    const thisSat = isSaturday(today) ? today : nextSaturday(today);
+    const thisSun = nextSunday(thisSat);
+    const nextWeekSat = addWeeks(thisSat, 1);
+    const nextWeekSun = nextSunday(nextWeekSat);
+
+    const fmt = (d: Date) => format(d, 'yyyy-MM-dd');
+
+    return {
+      thisSaturday: { start: fmt(thisSat), end: fmt(thisSat), label: `This Saturday (${format(thisSat, 'MMM d')})` },
+      thisWeekend: { start: fmt(thisSat), end: fmt(thisSun), label: `This Weekend (${format(thisSat, 'MMM d')}–${format(thisSun, 'MMM d')})` },
+      nextWeekend: { start: fmt(nextWeekSat), end: fmt(nextWeekSun), label: `Next Weekend (${format(nextWeekSat, 'MMM d')}–${format(nextWeekSun, 'MMM d')})` },
+    };
+  };
+
+  const applyQuickDate = (start: string, end: string) => {
+    let next = { ...formData, startDate: start, endDate: end };
+    if (!hadDateBeforeRef.current) {
+      hadDateBeforeRef.current = true;
+      if (!next.startTime) next = { ...next, startTime: '08:00' };
+      if (!next.endTime) next = { ...next, endTime: '14:00' };
+    }
+    setFormData(next);
+    saveDraft(next, selectedCoords);
+  };
+
+  const quickDates = getQuickDates();
+
+  const showSavedAddresses = addressFocused && formData.address.length < 3 && savedAddresses.length > 0 && suggestions.length === 0;
 
   const submitSale = async (draft: DraftSubmission) => {
     let lat = draft.selectedCoords?.lat;
@@ -190,6 +276,9 @@ export default function PostPage() {
     setLoading(true);
     try {
       await submitSale(draft);
+      if (formData.address && selectedCoords) {
+        saveAddress(formData.address, selectedCoords.lat, selectedCoords.lng);
+      }
       clearDraft();
       navigate('/list');
     } catch (err: any) {
@@ -349,6 +438,8 @@ export default function PostPage() {
                       setSelectedCoords(null);
                       saveDraft({ ...formData, address: e.target.value }, null);
                     }}
+                    onFocus={() => setAddressFocused(true)}
+                    onBlur={() => setTimeout(() => setAddressFocused(false), 200)}
                     className="pl-10 block w-full border border-zinc-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm"
                     placeholder="123 Main St, Anytown, CA 12345"
                   />
@@ -356,6 +447,28 @@ export default function PostPage() {
                 <p className="mt-1 text-xs text-zinc-500">
                   Please provide a complete address so we can map it accurately.
                 </p>
+                {showSavedAddresses && (
+                  <div className="mt-2 border border-zinc-200 rounded-lg bg-white shadow-sm divide-y divide-zinc-100">
+                    <div className="px-3 py-1.5 text-xs font-medium text-zinc-500">Previously used</div>
+                    {savedAddresses.map((a) => (
+                      <button
+                        key={a.label}
+                        type="button"
+                        className="w-full text-left px-3 py-2 text-sm hover:bg-zinc-50"
+                        onClick={() => {
+                          const next = { ...formData, address: a.label };
+                          setFormData(next);
+                          setQuery(a.label);
+                          setSelectedCoords({ lat: a.lat, lng: a.lng });
+                          saveDraft(next, { lat: a.lat, lng: a.lng });
+                          setSuggestions([]);
+                        }}
+                      >
+                        {a.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {suggestions.length > 0 && (
                   <div className="mt-2 border border-zinc-200 rounded-lg bg-white shadow-sm divide-y divide-zinc-100">
                     {suggestions.map((s) => (
@@ -381,6 +494,33 @@ export default function PostPage() {
                 )}
               </div>
 
+              <div>
+                <label className="block text-sm font-medium text-zinc-700 mb-1">Quick Select</label>
+                <div className="flex flex-wrap gap-2 mb-3">
+                  <button
+                    type="button"
+                    onClick={() => applyQuickDate(quickDates.thisSaturday.start, quickDates.thisSaturday.end)}
+                    className="text-xs px-3 py-1.5 rounded-md border border-zinc-300 hover:bg-zinc-100 text-zinc-700 transition-colors"
+                  >
+                    {quickDates.thisSaturday.label}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyQuickDate(quickDates.thisWeekend.start, quickDates.thisWeekend.end)}
+                    className="text-xs px-3 py-1.5 rounded-md border border-zinc-300 hover:bg-zinc-100 text-zinc-700 transition-colors"
+                  >
+                    {quickDates.thisWeekend.label}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyQuickDate(quickDates.nextWeekend.start, quickDates.nextWeekend.end)}
+                    className="text-xs px-3 py-1.5 rounded-md border border-zinc-300 hover:bg-zinc-100 text-zinc-700 transition-colors"
+                  >
+                    {quickDates.nextWeekend.label}
+                  </button>
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="startDate" className="block text-sm font-medium text-zinc-700 mb-1">
@@ -395,6 +535,7 @@ export default function PostPage() {
                       name="startDate"
                       id="startDate"
                       required
+                      min={todayStr}
                       value={formData.startDate}
                       onChange={handleChange}
                       className="pl-10 block w-full border border-zinc-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm"
@@ -414,6 +555,7 @@ export default function PostPage() {
                       type="date"
                       name="endDate"
                       id="endDate"
+                      min={formData.startDate || todayStr}
                       value={formData.endDate}
                       onChange={handleChange}
                       className="pl-10 block w-full border border-zinc-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm"
@@ -431,14 +573,18 @@ export default function PostPage() {
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                       <Clock className="h-5 w-5 text-zinc-400" />
                     </div>
-                    <input
-                      type="time"
+                    <select
                       name="startTime"
                       id="startTime"
                       value={formData.startTime}
                       onChange={handleChange}
-                      className="pl-10 block w-full border border-zinc-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm"
-                    />
+                      className="pl-10 block w-full border border-zinc-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm appearance-none bg-white"
+                    >
+                      <option value="">Select time</option>
+                      {TIME_OPTIONS.map((t) => (
+                        <option key={t.value} value={t.value}>{t.label}</option>
+                      ))}
+                    </select>
                   </div>
                 </div>
 
@@ -450,14 +596,18 @@ export default function PostPage() {
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                       <Clock className="h-5 w-5 text-zinc-400" />
                     </div>
-                    <input
-                      type="time"
+                    <select
                       name="endTime"
                       id="endTime"
                       value={formData.endTime}
                       onChange={handleChange}
-                      className="pl-10 block w-full border border-zinc-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm"
-                    />
+                      className="pl-10 block w-full border border-zinc-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm appearance-none bg-white"
+                    >
+                      <option value="">Select time</option>
+                      {TIME_OPTIONS.map((t) => (
+                        <option key={t.value} value={t.value}>{t.label}</option>
+                      ))}
+                    </select>
                   </div>
                 </div>
               </div>
