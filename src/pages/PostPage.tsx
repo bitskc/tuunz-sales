@@ -1,19 +1,53 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, Calendar, Clock, AlignLeft, Type, Loader2 } from 'lucide-react';
+import { MapPin, Calendar, Clock, AlignLeft, Type, Loader2, ArrowRight } from 'lucide-react';
+import { useIdentity } from '../identity';
+
+interface Suggestion {
+  label: string;
+  lat: string;
+  lon: string;
+}
 
 export default function PostPage() {
   const navigate = useNavigate();
+  const { user, login, getToken } = useIdentity();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [selectedCoords, setSelectedCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [query, setQuery] = useState('');
+
   const [formData, setFormData] = useState({
     title: '',
     description: '',
     address: '',
-    date: '',
-    time: '',
+    startDate: '',
+    endDate: '',
+    startTime: '',
+    endTime: '',
   });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => {
+      if (query.length < 3) {
+        setSuggestions([]);
+        return;
+      }
+      fetch(`/.netlify/functions/geocode?q=${encodeURIComponent(query)}`, { signal: controller.signal })
+        .then((res) => {
+          if (!res.ok) throw new Error('Failed to load suggestions');
+          return res.json();
+        })
+        .then((data: Suggestion[]) => setSuggestions(data))
+        .catch(() => {});
+    }, 250);
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [query]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -21,31 +55,47 @@ export default function PostPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) {
+      login();
+      return;
+    }
+
     setLoading(true);
     setError('');
 
     try {
-      // Geocode the address
-      const geocodeRes = await fetch(`/api/geocode?q=${encodeURIComponent(formData.address)}`);
-      const geocodeData = await geocodeRes.json();
+      let lat = selectedCoords?.lat;
+      let lng = selectedCoords?.lng;
 
-      if (!geocodeData || geocodeData.length === 0) {
-        throw new Error('Could not find that address. Please be more specific.');
+      if (lat == null || lng == null) {
+        const geocodeRes = await fetch(
+          `/.netlify/functions/geocode?q=${encodeURIComponent(formData.address)}`
+        );
+        if (!geocodeRes.ok) throw new Error('Failed to geocode address.');
+        const geocodeData = await geocodeRes.json();
+
+        if (!geocodeData || geocodeData.length === 0) {
+          throw new Error('Could not find that address. Please be more specific.');
+        }
+
+        lat = parseFloat(geocodeData[0].lat);
+        lng = parseFloat(geocodeData[0].lon);
       }
 
-      const lat = parseFloat(geocodeData[0].lat);
-      const lng = parseFloat(geocodeData[0].lon);
-
       // Submit the sale
-      const res = await fetch('/api/sales', {
+      const token = await getToken();
+
+      const res = await fetch('/.netlify/functions/sales', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({
           ...formData,
           lat,
           lng,
+          endDate: formData.endDate || formData.startDate,
         }),
       });
 
@@ -73,6 +123,14 @@ export default function PostPage() {
             <p className="text-zinc-500">
               Fill out the details below to add your garage sale to the map.
             </p>
+            {!user && (
+              <div className="mt-4 inline-flex items-center gap-2 text-sm text-zinc-700 bg-zinc-100 px-3 py-2 rounded-md">
+                Please log in to post.{' '}
+                <button type="button" onClick={login} className="font-semibold text-zinc-900 inline-flex items-center gap-1">
+                  Open login <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
           </div>
 
           <form onSubmit={handleSubmit} className="p-8 space-y-6">
@@ -139,7 +197,11 @@ export default function PostPage() {
                     id="address"
                     required
                     value={formData.address}
-                    onChange={handleChange}
+                    onChange={(e) => {
+                      handleChange(e);
+                      setQuery(e.target.value);
+                      setSelectedCoords(null);
+                    }}
                     className="pl-10 block w-full border border-zinc-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm"
                     placeholder="123 Main St, Anytown, CA 12345"
                   />
@@ -147,12 +209,31 @@ export default function PostPage() {
                 <p className="mt-1 text-xs text-zinc-500">
                   Please provide a complete address so we can map it accurately.
                 </p>
+                {suggestions.length > 0 && (
+                  <div className="mt-2 border border-zinc-200 rounded-lg bg-white shadow-sm divide-y divide-zinc-100">
+                    {suggestions.map((s) => (
+                      <button
+                        key={s.label}
+                        type="button"
+                        className="w-full text-left px-3 py-2 text-sm hover:bg-zinc-50"
+                        onClick={() => {
+                          setFormData((prev) => ({ ...prev, address: s.label }));
+                          setQuery(s.label);
+                          setSelectedCoords({ lat: parseFloat(s.lat), lng: parseFloat(s.lon) });
+                          setSuggestions([]);
+                        }}
+                      >
+                        {s.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="date" className="block text-sm font-medium text-zinc-700 mb-1">
-                    Date
+                  <label htmlFor="startDate" className="block text-sm font-medium text-zinc-700 mb-1">
+                    Start Date
                   </label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -160,10 +241,10 @@ export default function PostPage() {
                     </div>
                     <input
                       type="date"
-                      name="date"
-                      id="date"
+                      name="startDate"
+                      id="startDate"
                       required
-                      value={formData.date}
+                      value={formData.startDate}
                       onChange={handleChange}
                       className="pl-10 block w-full border border-zinc-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm"
                     />
@@ -171,22 +252,60 @@ export default function PostPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="time" className="block text-sm font-medium text-zinc-700 mb-1">
-                    Time
+                  <label htmlFor="endDate" className="block text-sm font-medium text-zinc-700 mb-1">
+                    End Date (optional)
+                  </label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <Calendar className="h-5 w-5 text-zinc-400" />
+                    </div>
+                    <input
+                      type="date"
+                      name="endDate"
+                      id="endDate"
+                      value={formData.endDate}
+                      onChange={handleChange}
+                      className="pl-10 block w-full border border-zinc-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="startTime" className="block text-sm font-medium text-zinc-700 mb-1">
+                    Start Time (optional)
                   </label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                       <Clock className="h-5 w-5 text-zinc-400" />
                     </div>
                     <input
-                      type="text"
-                      name="time"
-                      id="time"
-                      required
-                      value={formData.time}
+                      type="time"
+                      name="startTime"
+                      id="startTime"
+                      value={formData.startTime}
                       onChange={handleChange}
                       className="pl-10 block w-full border border-zinc-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm"
-                      placeholder="e.g., 8:00 AM - 2:00 PM"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="endTime" className="block text-sm font-medium text-zinc-700 mb-1">
+                    End Time (optional)
+                  </label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <Clock className="h-5 w-5 text-zinc-400" />
+                    </div>
+                    <input
+                      type="time"
+                      name="endTime"
+                      id="endTime"
+                      value={formData.endTime}
+                      onChange={handleChange}
+                      className="pl-10 block w-full border border-zinc-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm"
                     />
                   </div>
                 </div>

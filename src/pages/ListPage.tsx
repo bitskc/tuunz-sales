@@ -1,15 +1,16 @@
-import { useEffect, useState } from 'react';
-import { GarageSale } from '../types';
-import { MapPin, Calendar, Clock, Navigation } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { GarageSale, SaleFilters } from '../types';
+import { MapPin, Calendar, Clock, Navigation, Filter } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
+import { isSaleActive, saleMatchesFilters, saleTimeDisplay } from '../utils/sales';
 
 export default function ListPage() {
   const [sales, setSales] = useState<GarageSale[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [filters, setFilters] = useState<SaleFilters>({ search: '', city: '', zip: '' });
 
   useEffect(() => {
-    fetch('/api/sales')
+    fetch('/.netlify/functions/sales')
       .then((res) => res.json())
       .then((data) => {
         setSales(data);
@@ -21,42 +22,72 @@ export default function ListPage() {
       });
   }, []);
 
-  const filteredSales = sales.filter(
-    (sale) =>
-      sale.title.toLowerCase().includes(search.toLowerCase()) ||
-      sale.description.toLowerCase().includes(search.toLowerCase()) ||
-      sale.address.toLowerCase().includes(search.toLowerCase())
+  const filteredSales = useMemo(
+    () =>
+      sales
+        .filter((s) => isSaleActive(s))
+        .filter((s) => saleMatchesFilters(s, filters)),
+    [sales, filters]
   );
+
+  const setFilter = (key: keyof SaleFilters, value: string) => {
+    setFilters((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const dateDisplay = (sale: GarageSale) => {
+    const start = sale.startDate ? format(parseISO(sale.startDate), 'EEEE, MMM d, yyyy') : 'Date TBD';
+    const end = sale.endDate && sale.endDate !== sale.startDate
+      ? format(parseISO(sale.endDate), 'EEEE, MMM d, yyyy')
+      : null;
+    if (end) return `${start} – ${end}`;
+    return start;
+  };
 
   return (
     <div className="flex-1 bg-zinc-50 py-8">
       <div className="max-w-5xl mx-auto px-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-          <h1 className="text-3xl font-bold tracking-tight text-zinc-900">
-            Upcoming Garage Sales
-          </h1>
-          <div className="relative">
+        <div className="flex flex-col gap-4 mb-8">
+          <div className="flex items-start justify-between gap-4 flex-wrap">
+            <h1 className="text-3xl font-bold tracking-tight text-zinc-900 flex items-center gap-2">
+              <Filter className="w-5 h-5 text-zinc-500" />
+              Garage Sales
+            </h1>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <input
               type="text"
-              placeholder="Search sales..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full sm:w-64 pl-4 pr-10 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm"
+              placeholder="Search title, description, address..."
+              value={filters.search}
+              onChange={(e) => setFilter('search', e.target.value)}
+              className="w-full pl-3 pr-3 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm"
             />
-            <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-              <svg
-                className="h-4 w-4 text-zinc-400"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                />
-              </svg>
+            <input
+              type="text"
+              placeholder="City"
+              value={filters.city}
+              onChange={(e) => setFilter('city', e.target.value)}
+              className="w-full pl-3 pr-3 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm"
+            />
+            <input
+              type="text"
+              placeholder="ZIP"
+              value={filters.zip}
+              onChange={(e) => setFilter('zip', e.target.value)}
+              className="w-full pl-3 pr-3 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm"
+            />
+            <div className="flex gap-2">
+              <input
+                type="date"
+                value={filters.startDate || ''}
+                onChange={(e) => setFilter('startDate', e.target.value)}
+                className="w-full pl-3 pr-3 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm"
+              />
+              <input
+                type="date"
+                value={filters.endDate || ''}
+                onChange={(e) => setFilter('endDate', e.target.value)}
+                className="w-full pl-3 pr-3 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm"
+              />
             </div>
           </div>
         </div>
@@ -90,15 +121,11 @@ export default function ListPage() {
                     </div>
                     <div className="flex items-center gap-2 text-sm text-zinc-500">
                       <Calendar className="w-4 h-4 flex-shrink-0" />
-                      <span>
-                        {sale.date
-                          ? format(parseISO(sale.date), 'EEEE, MMMM do, yyyy')
-                          : 'Date not specified'}
-                      </span>
+                      <span>{dateDisplay(sale)}</span>
                     </div>
                     <div className="flex items-center gap-2 text-sm text-zinc-500">
                       <Clock className="w-4 h-4 flex-shrink-0" />
-                      <span>{sale.time}</span>
+                      <span>{saleTimeDisplay(sale)}</span>
                     </div>
                   </div>
                 </div>

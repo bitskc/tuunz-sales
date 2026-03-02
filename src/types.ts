@@ -5,7 +5,17 @@ export interface GarageSale {
   address: string;
   lat: number;
   lng: number;
-  date: string;
-  time: string;
+  startDate: string;
+  endDate?: string;
+  startTime?: string;
+  endTime?: string;
   createdAt: string;
+}
+
+export interface SaleFilters {
+  search: string;
+  city: string;
+  zip: string;
+  startDate?: string;
+  endDate?: string;
 }

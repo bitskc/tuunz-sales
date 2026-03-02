@@ -14,7 +14,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Layout />}>
-          <Route index element={<Navigate to="/map" replace />} />
+          <Route index element={<Navigate to="/list" replace />} />
           <Route path="map" element={<MapPage />} />
           <Route path="list" element={<ListPage />} />
           <Route path="post" element={<PostPage />} />

@@ -1,7 +1,9 @@
 import { Outlet, NavLink } from 'react-router-dom';
-import { Map, List, PlusCircle } from 'lucide-react';
+import { Map, List, PlusCircle, LogIn, LogOut } from 'lucide-react';
+import { useIdentity } from '../identity';
 
 export default function Layout() {
+  const { user, login, logout } = useIdentity();
   return (
     <div className="min-h-screen bg-white text-zinc-900 font-sans flex flex-col">
       <header className="border-b border-zinc-200 sticky top-0 bg-white z-50">
@@ -52,6 +54,14 @@ export default function Layout() {
               <PlusCircle className="w-4 h-4" />
               <span>Post a Sale</span>
             </NavLink>
+            <button
+              type="button"
+              onClick={user ? logout : login}
+              className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 ml-1"
+            >
+              {user ? <LogOut className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
+              <span className="hidden sm:inline">{user ? 'Logout' : 'Login'}</span>
+            </button>
           </nav>
         </div>
       </header>

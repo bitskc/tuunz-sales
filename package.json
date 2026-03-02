@@ -4,7 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "tsx server.ts",
+    "dev": "npx netlify dev",
+    "dev:server": "tsx server.ts",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist",
@@ -12,6 +13,7 @@
     "start": "node server.ts"
   },
   "dependencies": {
+    "@netlify/functions": "^2.8.2",
     "@google/genai": "^1.29.0",
     "@tailwindcss/vite": "^4.1.14",
     "@types/leaflet": "^1.9.21",
@@ -25,6 +27,7 @@
     "google-spreadsheet": "^5.2.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.546.0",
+    "netlify-identity-widget": "^1.9.1",
     "motion": "^12.23.24",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

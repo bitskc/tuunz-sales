@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
-import { GarageSale } from '../types';
-import { MapPin, Navigation } from 'lucide-react';
+import { GarageSale, SaleFilters } from '../types';
+import { MapPin, Navigation, Filter } from 'lucide-react';
 import L from 'leaflet';
+import { format, parseISO } from 'date-fns';
+import { isSaleActive, saleMatchesFilters, saleTimeDisplay } from '../utils/sales';
 
 // Fix for default marker icons in react-leaflet
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -16,9 +18,10 @@ L.Icon.Default.mergeOptions({
 export default function MapPage() {
   const [sales, setSales] = useState<GarageSale[]>([]);
   const [loading, setLoading] = useState(true);
+  const [filters, setFilters] = useState<SaleFilters>({ search: '', city: '', zip: '' });
 
   useEffect(() => {
-    fetch('/api/sales')
+    fetch('/.netlify/functions/sales')
       .then((res) => res.json())
       .then((data) => {
         setSales(data);
@@ -30,57 +33,120 @@ export default function MapPage() {
       });
   }, []);
 
-  if (loading) {
-    return (
-      <div className="flex-1 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-900"></div>
-      </div>
-    );
-  }
+  const filteredSales = useMemo(
+    () =>
+      sales
+        .filter((s) => isSaleActive(s))
+        .filter((s) => saleMatchesFilters(s, filters)),
+    [sales, filters]
+  );
+
+  const setFilter = (key: keyof SaleFilters, value: string) => {
+    setFilters((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const dateDisplay = (sale: GarageSale) => {
+    const start = sale.startDate ? format(parseISO(sale.startDate), 'MMM d, yyyy') : 'Date TBD';
+    const end = sale.endDate && sale.endDate !== sale.startDate ? format(parseISO(sale.endDate), 'MMM d, yyyy') : null;
+    return end ? `${start} – ${end}` : start;
+  };
 
   // Default center (US)
   const center: [number, number] = [39.8283, -98.5795];
   const zoom = 4;
 
   return (
-    <div className="flex-1 relative">
-      <MapContainer
-        center={sales.length > 0 ? [sales[0].lat, sales[0].lng] : center}
-        zoom={sales.length > 0 ? 12 : zoom}
-        scrollWheelZoom={true}
-        className="w-full h-[calc(100vh-64px)] z-0"
-      >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        {sales.map((sale) => (
-          <Marker key={sale.id} position={[sale.lat, sale.lng]}>
-            <Popup className="custom-popup">
-              <div className="p-1">
-                <h3 className="font-bold text-lg mb-1">{sale.title}</h3>
-                <p className="text-sm text-zinc-600 mb-2">{sale.description}</p>
-                <div className="flex items-start gap-2 text-sm text-zinc-500 mb-1">
-                  <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                  <span>{sale.address}</span>
-                </div>
-                <div className="text-sm font-medium text-zinc-800 mb-3">
-                  {sale.date} &bull; {sale.time}
-                </div>
-                <a
-                  href={`https://www.google.com/maps/dir/?api=1&destination=${sale.lat},${sale.lng}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 w-full bg-zinc-900 text-white py-2 px-4 rounded-md text-sm font-medium hover:bg-zinc-800 transition-colors"
-                >
-                  <Navigation className="w-4 h-4" />
-                  Get Directions
-                </a>
-              </div>
-            </Popup>
-          </Marker>
-        ))}
-      </MapContainer>
+    <div className="flex-1 flex flex-col min-h-0">
+      <div className="bg-white border-b border-zinc-200 p-4">
+        <div className="max-w-5xl mx-auto">
+          <div className="flex items-center gap-2 mb-3">
+            <Filter className="w-4 h-4 text-zinc-500" />
+            <h2 className="text-lg font-semibold text-zinc-900">Filter sales</h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <input
+              type="text"
+              placeholder="Search keywords"
+              value={filters.search}
+              onChange={(e) => setFilter('search', e.target.value)}
+              className="w-full pl-3 pr-3 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm"
+            />
+            <input
+              type="text"
+              placeholder="City"
+              value={filters.city}
+              onChange={(e) => setFilter('city', e.target.value)}
+              className="w-full pl-3 pr-3 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm"
+            />
+            <input
+              type="text"
+              placeholder="ZIP"
+              value={filters.zip}
+              onChange={(e) => setFilter('zip', e.target.value)}
+              className="w-full pl-3 pr-3 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm"
+            />
+            <div className="flex gap-2">
+              <input
+                type="date"
+                value={filters.startDate || ''}
+                onChange={(e) => setFilter('startDate', e.target.value)}
+                className="w-full pl-3 pr-3 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm"
+              />
+              <input
+                type="date"
+                value={filters.endDate || ''}
+                onChange={(e) => setFilter('endDate', e.target.value)}
+                className="w-full pl-3 pr-3 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="flex-1 flex items-center justify-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-900"></div>
+        </div>
+      ) : (
+        <div className="flex-1 min-h-[360px]">
+          <MapContainer
+            center={filteredSales.length > 0 ? [filteredSales[0].lat, filteredSales[0].lng] : center}
+            zoom={filteredSales.length > 0 ? 12 : zoom}
+            scrollWheelZoom={true}
+            className="w-full h-full z-0"
+          >
+            <TileLayer
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            />
+            {filteredSales.map((sale) => (
+              <Marker key={sale.id} position={[sale.lat, sale.lng]}>
+                <Popup className="custom-popup">
+                  <div className="p-1">
+                    <h3 className="font-bold text-lg mb-1">{sale.title}</h3>
+                    <p className="text-sm text-zinc-600 mb-2">{sale.description}</p>
+                    <div className="flex items-start gap-2 text-sm text-zinc-500 mb-1">
+                      <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                      <span>{sale.address}</span>
+                    </div>
+                    <div className="text-sm font-medium text-zinc-800 mb-1">{dateDisplay(sale)}</div>
+                    <div className="text-sm text-zinc-700 mb-3">{saleTimeDisplay(sale)}</div>
+                    <a
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${sale.lat},${sale.lng}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center gap-2 w-full bg-zinc-900 text-white py-2 px-4 rounded-md text-sm font-medium hover:bg-zinc-800 transition-colors"
+                    >
+                      <Navigation className="w-4 h-4" />
+                      Get Directions
+                    </a>
+                  </div>
+                </Popup>
+              </Marker>
+            ))}
+          </MapContainer>
+        </div>
+      )}
     </div>
   );
 }
