@@ -168,6 +168,31 @@ const handler: Handler = async (event) => {
   }
 
   if (event.httpMethod === 'GET') {
+    if (event.queryStringParameters?.debug === '1') {
+      try {
+        const sheetDoc = await initGoogleSheets();
+        if (!sheetDoc) return { statusCode: 200, body: JSON.stringify({ error: 'No sheet connection' }) };
+        const sheet = sheetDoc.sheetsByIndex[0];
+        await sheet.loadHeaderRow();
+        const rows = await sheet.getRows();
+        const raw = rows.map((row) => {
+          const obj: Record<string, string> = {};
+          for (const h of sheet.headerValues) {
+            obj[h] = row.get(h) ?? '';
+          }
+          return obj;
+        });
+        const sales = await getSales();
+        return {
+          statusCode: 200,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ headers: sheet.headerValues, rowCount: rows.length, rows: raw, parsedSales: sales, activeSales: sales.filter(isSaleActive) }),
+        };
+      } catch (e: any) {
+        return { statusCode: 500, body: JSON.stringify({ error: e.message, stack: e.stack }) };
+      }
+    }
+
     const sales = await getSales();
     const active = sales.filter(isSaleActive);
     return {
