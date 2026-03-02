@@ -16,7 +16,7 @@ const IdentityContext = createContext<IdentityContextValue | undefined>(undefine
 export function IdentityProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(netlifyIdentity.currentUser());
   const [authReady, setAuthReady] = useState(false);
-  const [authEnabled, setAuthEnabled] = useState(false);
+  const [authEnabled, setAuthEnabled] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -35,7 +35,6 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
       console.error('Netlify Identity error', err);
       const message = err instanceof Error ? err.message : String(err);
       if (message.toLowerCase().includes('failed to load settings')) {
-        setAuthEnabled(false);
         setAuthError(
           'Login is not available right now. Enable Netlify Identity for this site to allow posting.'
         );
@@ -72,14 +71,17 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = () => {
-    if (!authEnabled) return false;
-    if (netlifyIdentity.currentUser()) return true;
-    netlifyIdentity.open();
-    return true;
+    if (user) return true;
+    try {
+      netlifyIdentity.open();
+      return true;
+    } catch (err) {
+      console.error('Failed to open login', err);
+      return false;
+    }
   };
   const logout = () => netlifyIdentity.logout();
   const getToken = async (forceRefresh = false) => {
-    if (!authEnabled) return null;
     const current = netlifyIdentity.currentUser();
     if (!current) return null;
     if (typeof current.jwt === 'function') {

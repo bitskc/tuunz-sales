@@ -30,7 +30,7 @@ const PENDING_SUBMIT_KEY = 'tuunz_post_pending_submit_v1';
 
 export default function PostPage() {
   const navigate = useNavigate();
-  const { user, login, getToken, authReady, authEnabled, authError } = useIdentity();
+  const { user, login, getToken, authReady, authError } = useIdentity();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
@@ -176,11 +176,6 @@ export default function PostPage() {
       return;
     }
 
-    if (!authEnabled) {
-      setError(authError || 'Login is not available right now.');
-      return;
-    }
-
     if (!user) {
       localStorage.setItem(PENDING_SUBMIT_KEY, '1');
       const opened = login();
@@ -264,8 +259,7 @@ export default function PostPage() {
                     const opened = login();
                     if (!opened) setError(authError || 'Login is not available right now.');
                   }}
-                  disabled={!authEnabled}
-                  className="font-semibold text-zinc-900 inline-flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="font-semibold text-zinc-900 inline-flex items-center gap-1"
                 >
                   Open login <ArrowRight className="w-4 h-4" />
                 </button>
