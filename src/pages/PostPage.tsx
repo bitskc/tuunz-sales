@@ -232,7 +232,7 @@ export default function PostPage() {
         <div className="bg-white rounded-2xl shadow-sm border border-zinc-200 overflow-hidden">
           <div className="p-8 border-b border-zinc-100">
             <h1 className="text-3xl font-bold tracking-tight text-zinc-900 mb-2 flex items-center gap-2">
-              <img src="/tuunz-icon.svg" alt="Tuunz" className="w-8 h-8" />
+              <img src="/tuunz-logo.svg" alt="Tuunz" className="h-8 w-auto" />
               Post a Garage Sale
             </h1>
             <p className="text-zinc-500">

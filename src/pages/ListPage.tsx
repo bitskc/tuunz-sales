@@ -59,7 +59,7 @@ export default function ListPage() {
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <h1 className="text-3xl font-bold tracking-tight text-zinc-900 flex items-center gap-2">
               <Filter className="w-5 h-5 text-zinc-500" />
-              <img src="/tuunz-icon.svg" alt="Tuunz" className="w-8 h-8" />
+              <img src="/tuunz-logo.svg" alt="Tuunz" className="h-8 w-auto" />
               Garage Sales
             </h1>
           </div>
