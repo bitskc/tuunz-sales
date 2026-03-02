@@ -132,22 +132,36 @@ export default function PostPage() {
       throw new Error('Please log in to submit your sale.');
     }
 
-    const res = await fetch('/.netlify/functions/sales', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        ...draft.formData,
-        lat,
-        lng,
-        endDate: draft.formData.endDate || draft.formData.startDate,
-      }),
-    });
+    const makeRequest = async (jwt: string) =>
+      fetch('/.netlify/functions/sales', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${jwt}`,
+        },
+        body: JSON.stringify({
+          ...draft.formData,
+          lat,
+          lng,
+          endDate: draft.formData.endDate || draft.formData.startDate,
+        }),
+      });
+
+    let res = await makeRequest(token);
+    if (res.status === 401) {
+      const refreshed = await getToken(true);
+      if (refreshed) {
+        res = await makeRequest(refreshed);
+      }
+    }
+
+    if (res.status === 401) {
+      throw new Error('Session expired or invalid. Please log out and log in again, then retry.');
+    }
 
     if (!res.ok) {
-      throw new Error('Failed to post garage sale.');
+      const body = await res.text();
+      throw new Error(body || 'Failed to post garage sale.');
     }
   };
 

@@ -5,7 +5,7 @@ interface IdentityContextValue {
   user: User | null;
   login: () => boolean;
   logout: () => void;
-  getToken: () => Promise<string | null>;
+  getToken: (forceRefresh?: boolean) => Promise<string | null>;
   authReady: boolean;
   authEnabled: boolean;
   authError: string | null;
@@ -74,13 +74,13 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
     return true;
   };
   const logout = () => netlifyIdentity.logout();
-  const getToken = async () => {
+  const getToken = async (forceRefresh = false) => {
     if (!authEnabled) return null;
     const current = netlifyIdentity.currentUser();
     if (!current) return null;
     if (typeof current.jwt === 'function') {
       try {
-        return await current.jwt();
+        return await current.jwt(forceRefresh);
       } catch (e) {
         console.error('Failed to get token', e);
         return null;
