@@ -18,13 +18,9 @@ function parseTimeOnDate(dateStr: string, timeStr?: string): Date | null {
 
 export function isSaleActive(sale: GarageSale, now: Date = new Date()) {
   const endDate = sale.endDate || sale.startDate;
-
-  const end =
-    parseTimeOnDate(endDate, sale.endTime) ||
-    (isValid(parseISO(endDate)) ? endOfDay(parseISO(endDate)) : null);
-  if (!end) return true;
-
-  return end >= now;
+  const parsed = parseISO(endDate);
+  if (!isValid(parsed)) return true;
+  return endOfDay(parsed) >= now;
 }
 
 function matchesText(haystack: string, needle: string) {
