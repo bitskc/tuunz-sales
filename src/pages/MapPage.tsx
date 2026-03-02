@@ -7,6 +7,7 @@ import L from 'leaflet';
 import { format, parseISO } from 'date-fns';
 import { isSaleActive, saleMatchesFilters, saleTimeDisplay } from '../utils/sales';
 import { setPageSeo } from '../utils/seo';
+import SaleDetailModal from '../components/SaleDetailModal';
 
 // Fix for default marker icons in react-leaflet
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -27,6 +28,7 @@ export default function MapPage() {
   const [sales, setSales] = useState<GarageSale[]>([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState<SaleFilters>({ search: '', city: '', zip: '' });
+  const [selectedSale, setSelectedSale] = useState<GarageSale | null>(null);
 
   useEffect(() => {
     setPageSeo(
@@ -152,11 +154,18 @@ export default function MapPage() {
                     </div>
                     <div className="text-sm font-medium text-zinc-800 mb-1">{dateDisplay(sale)}</div>
                     <div className="text-sm text-zinc-700 mb-3">{saleTimeDisplay(sale)}</div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSale(sale)}
+                      className="flex items-center justify-center gap-2 w-full bg-zinc-900 text-white py-2 px-4 rounded-md text-sm font-medium hover:bg-zinc-800 transition-colors mb-2"
+                    >
+                      View Full Listing
+                    </button>
                     <a
                       href={`https://www.google.com/maps/dir/?api=1&destination=${sale.lat},${sale.lng}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center justify-center gap-2 w-full bg-zinc-900 text-white py-2 px-4 rounded-md text-sm font-medium hover:bg-zinc-800 transition-colors"
+                      className="flex items-center justify-center gap-2 w-full bg-white text-zinc-900 border border-zinc-300 py-2 px-4 rounded-md text-sm font-medium hover:bg-zinc-50 transition-colors"
                     >
                       <Navigation className="w-4 h-4" />
                       Get Directions
@@ -167,6 +176,9 @@ export default function MapPage() {
             ))}
           </MapContainer>
         </div>
+      )}
+      {selectedSale && (
+        <SaleDetailModal sale={selectedSale} onClose={() => setSelectedSale(null)} />
       )}
     </div>
   );
