@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { GarageSale, SaleFilters } from '../types';
-import { Navigation, Filter, ChevronUp, ChevronDown, ArrowUpDown, MapPin, Calendar, Clock } from 'lucide-react';
+import { Navigation, Filter, ChevronUp, ChevronDown, ArrowUpDown, MapPin, Calendar, Clock, Heart } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { isSaleActive, saleMatchesFilters, saleTimeDisplay } from '../utils/sales';
 import { setPageSeo } from '../utils/seo';
+import { useIdentity } from '../identity';
+import { useSavedSales } from '../hooks/useSavedSales';
 
 type SortKey = 'title' | 'address' | 'startDate';
 type SortDir = 'asc' | 'desc';
@@ -14,6 +16,8 @@ export default function TablePage() {
   const [filters, setFilters] = useState<SaleFilters>({ search: '', city: '', zip: '' });
   const [sortKey, setSortKey] = useState<SortKey>('startDate');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
+  const { user, login } = useIdentity();
+  const { toggleSave, isSaved } = useSavedSales();
 
   useEffect(() => {
     setPageSeo(

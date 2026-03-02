@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { GarageSale, SaleFilters } from '../types';
-import { MapPin, Calendar, Clock, Navigation, Filter } from 'lucide-react';
+import { MapPin, Calendar, Clock, Navigation, Filter, Heart } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { isSaleActive, saleMatchesFilters, saleTimeDisplay } from '../utils/sales';
 import { setPageSeo } from '../utils/seo';
+import { useIdentity } from '../identity';
+import { useSavedSales } from '../hooks/useSavedSales';
 
 export default function CardPage() {
   const [sales, setSales] = useState<GarageSale[]>([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState<SaleFilters>({ search: '', city: '', zip: '' });
+  const { user, login } = useIdentity();
+  const { toggleSave, isSaved } = useSavedSales();
 
   useEffect(() => {
     setPageSeo(
@@ -122,9 +126,19 @@ export default function CardPage() {
                 className="bg-white rounded-xl border border-zinc-200 overflow-hidden hover:shadow-md transition-shadow flex flex-col"
               >
                 <div className="p-6 flex-1">
-                  <h3 className="font-bold text-xl mb-2 line-clamp-2 text-zinc-900">
-                    {sale.title}
-                  </h3>
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="font-bold text-xl mb-2 line-clamp-2 text-zinc-900">
+                      {sale.title}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => user ? toggleSave(sale.id) : login()}
+                      className="flex-shrink-0 p-1 -mt-1 -mr-1"
+                      title={isSaved(sale.id) ? 'Remove from saved' : 'Save this sale'}
+                    >
+                      <Heart className={`w-5 h-5 ${isSaved(sale.id) ? 'fill-red-500 text-red-500' : 'text-zinc-300 hover:text-red-400'} transition-colors`} />
+                    </button>
+                  </div>
                   <p className="text-zinc-600 text-sm mb-4 line-clamp-3">
                     {sale.description}
                   </p>

@@ -8,6 +8,7 @@ import Layout from './components/Layout';
 import MapPage from './pages/MapPage';
 import CardPage from './pages/CardPage';
 import TablePage from './pages/TablePage';
+import SavedPage from './pages/SavedPage';
 import PostPage from './pages/PostPage';
 
 export default function App() {
@@ -19,6 +20,7 @@ export default function App() {
           <Route path="map" element={<MapPage />} />
           <Route path="cards" element={<CardPage />} />
           <Route path="table" element={<TablePage />} />
+          <Route path="saved" element={<SavedPage />} />
           <Route path="post" element={<PostPage />} />
         </Route>
       </Routes>

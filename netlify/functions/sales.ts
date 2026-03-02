@@ -1,6 +1,7 @@
 import { Handler } from '@netlify/functions';
 import { GoogleSpreadsheet } from 'google-spreadsheet';
 import { JWT } from 'google-auth-library';
+import { createClient } from '@supabase/supabase-js';
 import crypto from 'crypto';
 import { addDays, endOfDay, format, isValid, parse, parseISO } from 'date-fns';
 
@@ -171,27 +172,23 @@ const handler: Handler = async (event) => {
   }
 
   if (event.httpMethod === 'POST') {
-    // Netlify's automatic clientContext.user population can be unreliable,
-    // so fall back to manually decoding the JWT from the Authorization header.
-    let user = (event as any).clientContext?.user;
-    if (!user) {
-      const authHeader = event.headers?.authorization || event.headers?.Authorization;
-      if (authHeader?.startsWith('Bearer ')) {
-        try {
-          const token = authHeader.slice(7);
-          const payloadB64 = token.split('.')[1];
-          if (payloadB64) {
-            const payload = JSON.parse(Buffer.from(payloadB64, 'base64').toString());
-            if (payload.sub) {
-              user = { sub: payload.sub, email: payload.email };
-            }
-          }
-        } catch (e) {
-          console.error('Failed to decode JWT:', e);
-        }
-      }
+    const authHeader = event.headers?.authorization || event.headers?.Authorization;
+    if (!authHeader?.startsWith('Bearer ')) {
+      return { statusCode: 401, body: 'Unauthorized' };
     }
-    if (!user) {
+
+    const token = authHeader.slice(7);
+    const supabaseUrl = process.env.VITE_SUPABASE_URL;
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    if (!supabaseUrl || !serviceRoleKey) {
+      console.error('Missing Supabase env vars on server');
+      return { statusCode: 500, body: 'Server misconfiguration' };
+    }
+
+    const adminClient = createClient(supabaseUrl, serviceRoleKey);
+    const { data: { user }, error: authErr } = await adminClient.auth.getUser(token);
+    if (authErr || !user) {
       return { statusCode: 401, body: 'Unauthorized' };
     }
 
