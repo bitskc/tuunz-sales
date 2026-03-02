@@ -1,0 +1,5 @@
+{
+  "name": "Tuunz Garage Sales",
+  "description": "A feature for tuunz.com where users can post, view, search, and map garage sales using Google Sheets as a backend.",
+  "requestFramePermissions": []
+}
