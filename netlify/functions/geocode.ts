@@ -30,7 +30,7 @@ const handler: Handler = async (event) => {
   }
 
   try {
-    const url = `${BASE_URL}?format=json&addressdetails=1&limit=5&q=${encodeURIComponent(q)}`;
+    const url = `${BASE_URL}?format=json&addressdetails=1&limit=5&countrycodes=us&q=${encodeURIComponent(q)}`;
     const res = await fetch(url, {
       headers: { 'User-Agent': 'TuunzGarageSales/1.0' },
     });

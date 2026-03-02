@@ -160,7 +160,7 @@ async function saveSale(sale: GarageSale) {
   }
 
   const sheet = sheetDoc.sheetsByIndex[0];
-  await sheet.addRow({ ...sale, images: JSON.stringify(sale.images ?? []) } as any);
+  await sheet.addRow({ ...sale, images: JSON.stringify(sale.images ?? []) } as any, { insert: true } as any);
 }
 
 const handler: Handler = async (event) => {
