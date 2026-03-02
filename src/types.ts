@@ -11,6 +11,7 @@ export interface GarageSale {
   endTime?: string;
   createdAt: string;
   images?: string[];
+  userId?: string;
 }
 
 export interface SaleFilters {

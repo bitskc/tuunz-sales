@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { GarageSale, SaleFilters } from '../types';
 import { MapPin, Navigation, Filter } from 'lucide-react';
@@ -15,6 +15,13 @@ L.Icon.Default.mergeOptions({
   iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
 });
+
+function MapClickHandler() {
+  const map = useMapEvents({
+    click() { map.closePopup(); },
+  });
+  return null;
+}
 
 export default function MapPage() {
   const [sales, setSales] = useState<GarageSale[]>([]);
@@ -125,6 +132,7 @@ export default function MapPage() {
             style={{ position: 'absolute', inset: 0 }}
             className="z-0"
           >
+            <MapClickHandler />
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

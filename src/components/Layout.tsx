@@ -1,5 +1,5 @@
 import { Outlet, NavLink } from 'react-router-dom';
-import { Map, LayoutGrid, TableProperties, Bookmark, PlusCircle, LogIn, LogOut } from 'lucide-react';
+import { Map, LayoutGrid, TableProperties, Bookmark, PlusCircle, LogIn, LogOut, ClipboardList, Route as RouteIcon } from 'lucide-react';
 import { useIdentity } from '../identity';
 
 export default function Layout() {
@@ -64,6 +64,36 @@ export default function Layout() {
               >
                 <Bookmark className="w-4 h-4" />
                 <span className="hidden sm:inline">Saved</span>
+              </NavLink>
+            )}
+            {user && (
+              <NavLink
+                to="/route"
+                className={({ isActive }) =>
+                  `flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                    isActive
+                      ? 'bg-zinc-100 text-zinc-900'
+                      : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50'
+                  }`
+                }
+              >
+                <RouteIcon className="w-4 h-4" />
+                <span className="hidden sm:inline">Route</span>
+              </NavLink>
+            )}
+            {user && (
+              <NavLink
+                to="/my-listings"
+                className={({ isActive }) =>
+                  `flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                    isActive
+                      ? 'bg-zinc-100 text-zinc-900'
+                      : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50'
+                  }`
+                }
+              >
+                <ClipboardList className="w-4 h-4" />
+                <span className="hidden sm:inline">My Sales</span>
               </NavLink>
             )}
             <NavLink

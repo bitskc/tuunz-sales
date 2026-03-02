@@ -1,9 +1,9 @@
-import { Handler } from '@netlify/functions';
+import { Handler, HandlerEvent } from '@netlify/functions';
 import { GoogleSpreadsheet } from 'google-spreadsheet';
 import { JWT } from 'google-auth-library';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, User } from '@supabase/supabase-js';
 import crypto from 'crypto';
-import { addDays, endOfDay, format, isValid, parse, parseISO } from 'date-fns';
+import { addDays, format } from 'date-fns';
 
 export interface GarageSale {
   id: string;
@@ -18,11 +18,30 @@ export interface GarageSale {
   endTime?: string;
   createdAt: string;
   images?: string[];
+  userId?: string;
 }
 
-const TIME_FORMATS = ['HH:mm', 'H:mm', 'h:mm a', 'hh:mm a'];
+const EXPECTED_HEADERS = ['id', 'title', 'description', 'address', 'lat', 'lng', 'startDate', 'endDate', 'startTime', 'endTime', 'createdAt', 'images', 'userId'];
 
-const EXPECTED_HEADERS = ['id', 'title', 'description', 'address', 'lat', 'lng', 'startDate', 'endDate', 'startTime', 'endTime', 'createdAt', 'images'];
+// --- Auth helpers ---
+
+function extractBearer(event: HandlerEvent): string | null {
+  const auth = event.headers?.authorization || event.headers?.Authorization;
+  if (!auth?.startsWith('Bearer ')) return null;
+  return auth.slice(7);
+}
+
+async function verifySupabaseToken(token: string): Promise<User | null> {
+  const supabaseUrl = process.env.VITE_SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !serviceRoleKey) return null;
+  const adminClient = createClient(supabaseUrl, serviceRoleKey);
+  const { data: { user }, error } = await adminClient.auth.getUser(token);
+  if (error || !user) return null;
+  return user;
+}
+
+// --- Google Sheets ---
 
 async function initGoogleSheets() {
   const email = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
@@ -64,6 +83,11 @@ async function initGoogleSheets() {
   }
 }
 
+async function findRowById(sheet: any, id: string) {
+  const rows = await sheet.getRows();
+  return rows.find((r: any) => r.get('id') === id) ?? null;
+}
+
 function createMockSales(): GarageSale[] {
   const now = new Date();
   const day1 = format(addDays(now, 1), 'yyyy-MM-dd');
@@ -100,26 +124,6 @@ function createMockSales(): GarageSale[] {
   ];
 }
 
-function parseTimeOnDate(dateStr: string, timeStr?: string): Date | null {
-  const baseDate = parseISO(dateStr);
-  if (!isValid(baseDate)) return null;
-  if (!timeStr) return null;
-
-  const normalized = timeStr.trim().toUpperCase();
-  for (const timeFormat of TIME_FORMATS) {
-    const dt = parse(`${dateStr} ${normalized}`, `yyyy-MM-dd ${timeFormat}`, new Date());
-    if (isValid(dt)) return dt;
-  }
-  return null;
-}
-
-function isSaleActive(sale: GarageSale): boolean {
-  const now = new Date();
-  const endDate = sale.endDate || sale.startDate;
-  const parsed = parseISO(endDate);
-  if (!isValid(parsed)) return true;
-  return endOfDay(parsed) >= now;
-}
 
 async function getSales(): Promise<GarageSale[]> {
   const sheetDoc = await initGoogleSheets();
@@ -141,6 +145,7 @@ async function getSales(): Promise<GarageSale[]> {
       endTime: row.get('endTime'),
       createdAt: row.get('createdAt'),
       images: (() => { try { return JSON.parse(row.get('images') || '[]'); } catch { return []; } })(),
+      userId: row.get('userId') || undefined,
     }));
   } catch (error) {
     console.error('Error fetching sales:', error);
@@ -164,55 +169,32 @@ const handler: Handler = async (event) => {
   }
 
   if (event.httpMethod === 'GET') {
+    // Return all sales (active + expired); clients filter with isSaleActive as needed
     const sales = await getSales();
-    const active = sales.filter(isSaleActive);
     return {
       statusCode: 200,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(active),
+      body: JSON.stringify(sales),
     };
   }
 
   if (event.httpMethod === 'POST') {
-    const authHeader = event.headers?.authorization || event.headers?.Authorization;
-    if (!authHeader?.startsWith('Bearer ')) {
-      return { statusCode: 401, body: 'Unauthorized' };
-    }
+    const token = extractBearer(event);
+    if (!token) return { statusCode: 401, body: 'Unauthorized' };
 
-    const token = authHeader.slice(7);
-    const supabaseUrl = process.env.VITE_SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    if (!supabaseUrl || !serviceRoleKey) {
+    if (!process.env.VITE_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
       console.error('Missing Supabase env vars on server');
       return { statusCode: 500, body: 'Server misconfiguration' };
     }
 
-    const adminClient = createClient(supabaseUrl, serviceRoleKey);
-    const { data: { user }, error: authErr } = await adminClient.auth.getUser(token);
-    if (authErr || !user) {
-      return { statusCode: 401, body: 'Unauthorized' };
-    }
+    const user = await verifySupabaseToken(token);
+    if (!user) return { statusCode: 401, body: 'Unauthorized' };
 
-    if (!event.body) {
-      return { statusCode: 400, body: 'Missing body' };
-    }
+    if (!event.body) return { statusCode: 400, body: 'Missing body' };
 
     try {
       const parsed = JSON.parse(event.body);
-      const {
-        id: clientId,
-        title,
-        description,
-        address,
-        lat,
-        lng,
-        startDate,
-        endDate,
-        startTime,
-        endTime,
-        images,
-      } = parsed;
+      const { id: clientId, title, description, address, lat, lng, startDate, endDate, startTime, endTime, images } = parsed;
 
       if (!title || !description || !address || lat === undefined || lng === undefined || !startDate) {
         return { statusCode: 400, body: 'Missing required fields' };
@@ -231,6 +213,7 @@ const handler: Handler = async (event) => {
         endTime,
         createdAt: new Date().toISOString(),
         images: Array.isArray(images) ? images : [],
+        userId: user.id,
       };
 
       await saveSale(newSale);
@@ -243,6 +226,103 @@ const handler: Handler = async (event) => {
     } catch (error: any) {
       console.error('Error adding sale:', error);
       return { statusCode: 500, body: error?.message || 'Failed to add sale' };
+    }
+  }
+
+  if (event.httpMethod === 'PUT') {
+    const token = extractBearer(event);
+    if (!token) return { statusCode: 401, body: 'Unauthorized' };
+    const user = await verifySupabaseToken(token);
+    if (!user) return { statusCode: 401, body: 'Unauthorized' };
+
+    const id = event.queryStringParameters?.id;
+    if (!id) return { statusCode: 400, body: 'Missing sale id' };
+    if (!event.body) return { statusCode: 400, body: 'Missing body' };
+
+    try {
+      const { title, description, address, lat, lng, startDate, endDate, startTime, endTime, images } = JSON.parse(event.body);
+
+      if (!title || !description || !address || lat === undefined || lng === undefined || !startDate) {
+        return { statusCode: 400, body: 'Missing required fields' };
+      }
+
+      const sheetDoc = await initGoogleSheets();
+      if (!sheetDoc) return { statusCode: 503, body: 'Sheet unavailable' };
+
+      const sheet = sheetDoc.sheetsByIndex[0];
+      const row = await findRowById(sheet, id);
+      if (!row) return { statusCode: 404, body: 'Sale not found' };
+      if (row.get('userId') !== user.id) return { statusCode: 403, body: 'Forbidden' };
+
+      row.assign({
+        title,
+        description,
+        address,
+        lat: String(lat),
+        lng: String(lng),
+        startDate,
+        endDate: endDate || startDate,
+        startTime: startTime || '',
+        endTime: endTime || '',
+        images: JSON.stringify(Array.isArray(images) ? images : []),
+      });
+      await row.save({ raw: true } as any);
+
+      const updated: GarageSale = {
+        id,
+        title,
+        description,
+        address,
+        lat: parseFloat(String(lat)),
+        lng: parseFloat(String(lng)),
+        startDate,
+        endDate: endDate || startDate,
+        startTime,
+        endTime,
+        createdAt: row.get('createdAt'),
+        images: Array.isArray(images) ? images : [],
+        userId: user.id,
+      };
+
+      return {
+        statusCode: 200,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updated),
+      };
+    } catch (error: any) {
+      console.error('Error updating sale:', error);
+      return { statusCode: 500, body: error?.message || 'Failed to update sale' };
+    }
+  }
+
+  if (event.httpMethod === 'DELETE') {
+    const token = extractBearer(event);
+    if (!token) return { statusCode: 401, body: 'Unauthorized' };
+    const user = await verifySupabaseToken(token);
+    if (!user) return { statusCode: 401, body: 'Unauthorized' };
+
+    const id = event.queryStringParameters?.id;
+    if (!id) return { statusCode: 400, body: 'Missing sale id' };
+
+    try {
+      const sheetDoc = await initGoogleSheets();
+      if (!sheetDoc) return { statusCode: 503, body: 'Sheet unavailable' };
+
+      const sheet = sheetDoc.sheetsByIndex[0];
+      const row = await findRowById(sheet, id);
+      if (!row) return { statusCode: 404, body: 'Sale not found' };
+      if (row.get('userId') !== user.id) return { statusCode: 403, body: 'Forbidden' };
+
+      await row.delete();
+
+      return {
+        statusCode: 200,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ok: true }),
+      };
+    } catch (error: any) {
+      console.error('Error deleting sale:', error);
+      return { statusCode: 500, body: error?.message || 'Failed to delete sale' };
     }
   }
 

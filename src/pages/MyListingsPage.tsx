@@ -1,0 +1,230 @@
+import { useEffect, useMemo, useState } from 'react';
+import { GarageSale } from '../types';
+import { ClipboardList, MapPin, Calendar, Clock, Pencil, Trash2, Loader2, AlertCircle } from 'lucide-react';
+import { format, parseISO } from 'date-fns';
+import { isSaleActive, saleTimeDisplay } from '../utils/sales';
+import { setPageSeo } from '../utils/seo';
+import { useIdentity } from '../identity';
+import EditListingModal from '../components/EditListingModal';
+
+export default function MyListingsPage() {
+  const { user, login, getToken } = useIdentity();
+  const [allSales, setAllSales] = useState<GarageSale[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [editTarget, setEditTarget] = useState<GarageSale | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<GarageSale | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+
+  useEffect(() => {
+    setPageSeo('My Sales', 'Manage the garage sales you have posted on Tuunz.', '/my-listings');
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    fetch('/.netlify/functions/sales')
+      .then((res) => res.json())
+      .then((data: GarageSale[]) => {
+        setAllSales(data);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  }, [user]);
+
+  const myListings = useMemo(
+    () => allSales.filter((s) => s.userId === user?.id),
+    [allSales, user]
+  );
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleteLoading(true);
+    setDeleteError('');
+    try {
+      const token = await getToken();
+      const res = await fetch(`/.netlify/functions/sales?id=${deleteTarget.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const msg = await res.text();
+        throw new Error(msg || 'Failed to delete');
+      }
+      setAllSales((prev) => prev.filter((s) => s.id !== deleteTarget.id));
+      setDeleteTarget(null);
+    } catch (err: any) {
+      setDeleteError(err.message || 'Failed to delete listing.');
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
+  const handleSaveEdit = (updated: GarageSale) => {
+    setAllSales((prev) => prev.map((s) => s.id === updated.id ? updated : s));
+    setEditTarget(null);
+  };
+
+  const dateDisplay = (sale: GarageSale) => {
+    const start = sale.startDate ? format(parseISO(sale.startDate), 'MMM d, yyyy') : 'Date TBD';
+    const end = sale.endDate && sale.endDate !== sale.startDate
+      ? format(parseISO(sale.endDate), 'MMM d, yyyy')
+      : null;
+    return end ? `${start} – ${end}` : start;
+  };
+
+  if (!user) {
+    return (
+      <div className="flex-1 bg-zinc-50 py-8">
+        <div className="max-w-5xl mx-auto px-4">
+          <div className="text-center py-16">
+            <ClipboardList className="w-12 h-12 text-zinc-300 mx-auto mb-4" />
+            <h2 className="text-xl font-semibold text-zinc-900 mb-2">Sign in to manage your listings</h2>
+            <p className="text-zinc-500 mb-6">View, edit, and delete the garage sales you have posted.</p>
+            <button
+              onClick={() => login()}
+              className="bg-zinc-900 text-white px-6 py-2 rounded-md text-sm font-medium hover:bg-zinc-800 transition-colors"
+            >
+              Sign In
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex-1 bg-zinc-50 py-8">
+      <div className="max-w-5xl mx-auto px-4">
+        <div className="flex flex-col gap-4 mb-8">
+          <h1 className="text-3xl font-bold tracking-tight text-zinc-900">My Sales</h1>
+          <p className="text-sm text-zinc-600">
+            Listings you've posted — including expired ones. Edit or delete any listing below.
+          </p>
+        </div>
+
+        {loading ? (
+          <div className="flex justify-center py-12">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-900"></div>
+          </div>
+        ) : myListings.length === 0 ? (
+          <div className="text-center py-12 bg-white rounded-xl border border-zinc-200">
+            <ClipboardList className="w-10 h-10 text-zinc-300 mx-auto mb-3" />
+            <p className="text-zinc-500">You haven't posted any sales yet.</p>
+            <a
+              href="/post"
+              className="inline-block mt-4 bg-zinc-900 text-white px-5 py-2 rounded-md text-sm font-medium hover:bg-zinc-800 transition-colors"
+            >
+              Post Your First Sale
+            </a>
+          </div>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {myListings.map((sale) => {
+              const active = isSaleActive(sale);
+              return (
+                <div
+                  key={sale.id}
+                  className="bg-white rounded-xl border border-zinc-200 overflow-hidden flex flex-col"
+                >
+                  {sale.images?.[0] && (
+                    <img src={sale.images[0]} alt={sale.title} className="w-full aspect-video object-cover" />
+                  )}
+                  <div className="p-5 flex-1">
+                    <div className="flex items-start justify-between gap-2 mb-2">
+                      <h3 className="font-bold text-lg line-clamp-2 text-zinc-900">{sale.title}</h3>
+                      <span className={`flex-shrink-0 text-xs font-medium px-2 py-0.5 rounded-full ${
+                        active ? 'bg-green-100 text-green-700' : 'bg-zinc-100 text-zinc-500'
+                      }`}>
+                        {active ? 'Active' : 'Expired'}
+                      </span>
+                    </div>
+                    <p className="text-zinc-600 text-sm mb-3 line-clamp-2">{sale.description}</p>
+                    <div className="space-y-1.5 text-sm text-zinc-500">
+                      <div className="flex items-start gap-2">
+                        <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                        <span className="line-clamp-1">{sale.address}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Calendar className="w-4 h-4 flex-shrink-0" />
+                        <span>{dateDisplay(sale)}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Clock className="w-4 h-4 flex-shrink-0" />
+                        <span>{saleTimeDisplay(sale)}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="p-4 border-t border-zinc-100 bg-zinc-50 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEditTarget(sale)}
+                      className="flex-1 flex items-center justify-center gap-2 bg-white text-zinc-900 border border-zinc-300 py-2 px-3 rounded-md text-sm font-medium hover:bg-zinc-50 transition-colors"
+                    >
+                      <Pencil className="w-4 h-4" />
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setDeleteTarget(sale); setDeleteError(''); }}
+                      className="flex items-center justify-center gap-2 bg-white text-red-600 border border-red-200 py-2 px-3 rounded-md text-sm font-medium hover:bg-red-50 transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {editTarget && (
+        <EditListingModal
+          sale={editTarget}
+          onClose={() => setEditTarget(null)}
+          onSave={handleSaveEdit}
+        />
+      )}
+
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+          onClick={(e) => e.target === e.currentTarget && !deleteLoading && setDeleteTarget(null)}
+        >
+          <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full">
+            <h2 className="text-lg font-bold text-zinc-900 mb-2">Delete listing?</h2>
+            <p className="text-zinc-600 text-sm mb-4">
+              Are you sure you want to delete <span className="font-semibold">"{deleteTarget.title}"</span>? This cannot be undone.
+            </p>
+            {deleteError && (
+              <div className="flex items-start gap-2 bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-md text-sm mb-4">
+                <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                {deleteError}
+              </div>
+            )}
+            <div className="flex gap-3">
+              <button
+                type="button"
+                disabled={deleteLoading}
+                onClick={() => setDeleteTarget(null)}
+                className="flex-1 py-2 px-4 border border-zinc-300 rounded-md text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleteLoading}
+                onClick={handleDelete}
+                className="flex-1 flex items-center justify-center gap-2 py-2 px-4 bg-red-600 text-white rounded-md text-sm font-medium hover:bg-red-700 disabled:opacity-50 transition-colors"
+              >
+                {deleteLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                {deleteLoading ? 'Deleting...' : 'Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

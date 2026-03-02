@@ -10,6 +10,8 @@ import CardPage from './pages/CardPage';
 import TablePage from './pages/TablePage';
 import SavedPage from './pages/SavedPage';
 import PostPage from './pages/PostPage';
+import MyListingsPage from './pages/MyListingsPage';
+import RoutePage from './pages/RoutePage';
 
 export default function App() {
   return (
@@ -22,6 +24,8 @@ export default function App() {
           <Route path="table" element={<TablePage />} />
           <Route path="saved" element={<SavedPage />} />
           <Route path="post" element={<PostPage />} />
+          <Route path="my-listings" element={<MyListingsPage />} />
+          <Route path="route" element={<RoutePage />} />
         </Route>
       </Routes>
     </BrowserRouter>
