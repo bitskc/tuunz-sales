@@ -3,11 +3,20 @@ import { GarageSale, SaleFilters } from '../types';
 import { MapPin, Calendar, Clock, Navigation, Filter } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { isSaleActive, saleMatchesFilters, saleTimeDisplay } from '../utils/sales';
+import { setPageSeo } from '../utils/seo';
 
 export default function ListPage() {
   const [sales, setSales] = useState<GarageSale[]>([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState<SaleFilters>({ search: '', city: '', zip: '' });
+
+  useEffect(() => {
+    setPageSeo(
+      'Local Garage Sale Listings',
+      'Search local garage sales by city, ZIP, and date to find nearby deals.',
+      '/list'
+    );
+  }, []);
 
   useEffect(() => {
     fetch('/.netlify/functions/sales')
@@ -50,9 +59,13 @@ export default function ListPage() {
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <h1 className="text-3xl font-bold tracking-tight text-zinc-900 flex items-center gap-2">
               <Filter className="w-5 h-5 text-zinc-500" />
+              <img src="/tuunz-icon.svg" alt="Tuunz" className="w-8 h-8" />
               Garage Sales
             </h1>
           </div>
+          <p className="text-sm text-zinc-600">
+            Discover nearby garage sales, then help grow the map by posting your own and asking friends to list theirs on tuunz.com.
+          </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <input
               type="text"
@@ -99,6 +112,7 @@ export default function ListPage() {
         ) : filteredSales.length === 0 ? (
           <div className="text-center py-12 bg-white rounded-xl border border-zinc-200">
             <p className="text-zinc-500">No garage sales found matching your search.</p>
+            <p className="text-zinc-600 text-sm mt-2">Post a sale and share tuunz.com with friends. The more listings we have, the better results everyone gets.</p>
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">

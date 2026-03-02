@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MapPin, Calendar, Clock, AlignLeft, Type, Loader2, ArrowRight } from 'lucide-react';
 import { useIdentity } from '../identity';
+import { setPageSeo } from '../utils/seo';
 
 interface Suggestion {
   label: string;
@@ -9,16 +10,36 @@ interface Suggestion {
   lon: string;
 }
 
+interface FormDataState {
+  title: string;
+  description: string;
+  address: string;
+  startDate: string;
+  endDate: string;
+  startTime: string;
+  endTime: string;
+}
+
+interface DraftSubmission {
+  formData: FormDataState;
+  selectedCoords: { lat: number; lng: number } | null;
+}
+
+const DRAFT_KEY = 'tuunz_post_draft_v1';
+const PENDING_SUBMIT_KEY = 'tuunz_post_pending_submit_v1';
+
 export default function PostPage() {
   const navigate = useNavigate();
-  const { user, login, getToken } = useIdentity();
+  const { user, login, getToken, authReady, authEnabled, authError } = useIdentity();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [selectedCoords, setSelectedCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [query, setQuery] = useState('');
+  const autoSubmitStartedRef = useRef(false);
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<FormDataState>({
     title: '',
     description: '',
     address: '',
@@ -27,6 +48,38 @@ export default function PostPage() {
     startTime: '',
     endTime: '',
   });
+
+  const saveDraft = (nextForm: FormDataState, nextCoords: { lat: number; lng: number } | null) => {
+    const draft: DraftSubmission = { formData: nextForm, selectedCoords: nextCoords };
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  };
+
+  const clearDraft = () => {
+    localStorage.removeItem(DRAFT_KEY);
+    localStorage.removeItem(PENDING_SUBMIT_KEY);
+  };
+
+  useEffect(() => {
+    setPageSeo(
+      'Post Your Garage Sale',
+      'Post your local garage sale on Tuunz and share with friends so more buyers can find it.',
+      '/post'
+    );
+
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return;
+
+    try {
+      const draft = JSON.parse(raw) as DraftSubmission;
+      if (draft?.formData) setFormData(draft.formData);
+      if (draft?.selectedCoords) setSelectedCoords(draft.selectedCoords);
+      if (localStorage.getItem(PENDING_SUBMIT_KEY) === '1') {
+        setInfo('Saved draft found. Sign in to submit it automatically.');
+      }
+    } catch {
+      localStorage.removeItem(DRAFT_KEY);
+    }
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -50,59 +103,85 @@ export default function PostPage() {
   }, [query]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const next = { ...formData, [e.target.name]: e.target.value };
+    setFormData(next);
+    saveDraft(next, selectedCoords);
+  };
+
+  const submitSale = async (draft: DraftSubmission) => {
+    let lat = draft.selectedCoords?.lat;
+    let lng = draft.selectedCoords?.lng;
+
+    if (lat == null || lng == null) {
+      const geocodeRes = await fetch(
+        `/.netlify/functions/geocode?q=${encodeURIComponent(draft.formData.address)}`
+      );
+      if (!geocodeRes.ok) throw new Error('Failed to geocode address.');
+      const geocodeData = await geocodeRes.json();
+
+      if (!geocodeData || geocodeData.length === 0) {
+        throw new Error('Could not find that address. Please be more specific.');
+      }
+
+      lat = parseFloat(geocodeData[0].lat);
+      lng = parseFloat(geocodeData[0].lon);
+    }
+
+    const token = await getToken();
+    if (!token) {
+      throw new Error('Please log in to submit your sale.');
+    }
+
+    const res = await fetch('/.netlify/functions/sales', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        ...draft.formData,
+        lat,
+        lng,
+        endDate: draft.formData.endDate || draft.formData.startDate,
+      }),
+    });
+
+    if (!res.ok) {
+      throw new Error('Failed to post garage sale.');
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+    const draft: DraftSubmission = { formData, selectedCoords };
+    saveDraft(formData, selectedCoords);
+
+    if (!authReady) {
+      setError('Login is still loading. Try again in a moment.');
+      return;
+    }
+
+    if (!authEnabled) {
+      setError(authError || 'Login is not available right now.');
+      return;
+    }
+
     if (!user) {
-      login();
+      localStorage.setItem(PENDING_SUBMIT_KEY, '1');
+      const opened = login();
+      if (!opened) {
+        setError(authError || 'Login is not available right now.');
+        return;
+      }
+      setInfo('We saved your submission. Finish login or signup and it will post automatically.');
       return;
     }
 
     setLoading(true);
-    setError('');
-
     try {
-      let lat = selectedCoords?.lat;
-      let lng = selectedCoords?.lng;
-
-      if (lat == null || lng == null) {
-        const geocodeRes = await fetch(
-          `/.netlify/functions/geocode?q=${encodeURIComponent(formData.address)}`
-        );
-        if (!geocodeRes.ok) throw new Error('Failed to geocode address.');
-        const geocodeData = await geocodeRes.json();
-
-        if (!geocodeData || geocodeData.length === 0) {
-          throw new Error('Could not find that address. Please be more specific.');
-        }
-
-        lat = parseFloat(geocodeData[0].lat);
-        lng = parseFloat(geocodeData[0].lon);
-      }
-
-      // Submit the sale
-      const token = await getToken();
-
-      const res = await fetch('/.netlify/functions/sales', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({
-          ...formData,
-          lat,
-          lng,
-          endDate: formData.endDate || formData.startDate,
-        }),
-      });
-
-      if (!res.ok) {
-        throw new Error('Failed to post garage sale.');
-      }
-
+      await submitSale(draft);
+      clearDraft();
       navigate('/list');
     } catch (err: any) {
       console.error(err);
@@ -112,21 +191,68 @@ export default function PostPage() {
     }
   };
 
+  useEffect(() => {
+    if (!user || !authReady || autoSubmitStartedRef.current) return;
+    if (localStorage.getItem(PENDING_SUBMIT_KEY) !== '1') return;
+
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) {
+      clearDraft();
+      return;
+    }
+
+    try {
+      const draft = JSON.parse(raw) as DraftSubmission;
+      autoSubmitStartedRef.current = true;
+      setInfo('Logged in. Submitting your saved sale now...');
+      setLoading(true);
+      setError('');
+
+      submitSale(draft)
+        .then(() => {
+          clearDraft();
+          navigate('/list');
+        })
+        .catch((err: any) => {
+          console.error(err);
+          autoSubmitStartedRef.current = false;
+          setError(err.message || 'Failed to submit your saved sale.');
+          setInfo('Your sale is still saved. You can try submitting again.');
+        })
+        .finally(() => setLoading(false));
+    } catch {
+      autoSubmitStartedRef.current = false;
+      clearDraft();
+    }
+  }, [user, authReady, navigate]);
+
   return (
     <div className="flex-1 bg-zinc-50 py-12">
       <div className="max-w-2xl mx-auto px-4">
         <div className="bg-white rounded-2xl shadow-sm border border-zinc-200 overflow-hidden">
           <div className="p-8 border-b border-zinc-100">
-            <h1 className="text-3xl font-bold tracking-tight text-zinc-900 mb-2">
+            <h1 className="text-3xl font-bold tracking-tight text-zinc-900 mb-2 flex items-center gap-2">
+              <img src="/tuunz-icon.svg" alt="Tuunz" className="w-8 h-8" />
               Post a Garage Sale
             </h1>
             <p className="text-zinc-500">
               Fill out the details below to add your garage sale to the map.
             </p>
+            <p className="text-zinc-600 text-sm mt-2">
+              After you post, send friends to tuunz.com to add their sales too. Tuunz works better when more local listings are shared.
+            </p>
             {!user && (
               <div className="mt-4 inline-flex items-center gap-2 text-sm text-zinc-700 bg-zinc-100 px-3 py-2 rounded-md">
                 Please log in to post.{' '}
-                <button type="button" onClick={login} className="font-semibold text-zinc-900 inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const opened = login();
+                    if (!opened) setError(authError || 'Login is not available right now.');
+                  }}
+                  disabled={!authEnabled}
+                  className="font-semibold text-zinc-900 inline-flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
                   Open login <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -137,6 +263,11 @@ export default function PostPage() {
             {error && (
               <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md text-sm">
                 {error}
+              </div>
+            )}
+            {info && (
+              <div className="bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded-md text-sm">
+                {info}
               </div>
             )}
 
@@ -201,6 +332,7 @@ export default function PostPage() {
                       handleChange(e);
                       setQuery(e.target.value);
                       setSelectedCoords(null);
+                      saveDraft({ ...formData, address: e.target.value }, null);
                     }}
                     className="pl-10 block w-full border border-zinc-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm"
                     placeholder="123 Main St, Anytown, CA 12345"
@@ -217,7 +349,11 @@ export default function PostPage() {
                         type="button"
                         className="w-full text-left px-3 py-2 text-sm hover:bg-zinc-50"
                         onClick={() => {
-                          setFormData((prev) => ({ ...prev, address: s.label }));
+                          setFormData((prev) => {
+                            const next = { ...prev, address: s.label };
+                            saveDraft(next, { lat: parseFloat(s.lat), lng: parseFloat(s.lon) });
+                            return next;
+                          });
                           setQuery(s.label);
                           setSelectedCoords({ lat: parseFloat(s.lat), lng: parseFloat(s.lon) });
                           setSuggestions([]);

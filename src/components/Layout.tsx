@@ -3,12 +3,13 @@ import { Map, List, PlusCircle, LogIn, LogOut } from 'lucide-react';
 import { useIdentity } from '../identity';
 
 export default function Layout() {
-  const { user, login, logout } = useIdentity();
+  const { user, login, logout, authEnabled } = useIdentity();
   return (
     <div className="min-h-screen bg-white text-zinc-900 font-sans flex flex-col">
       <header className="border-b border-zinc-200 sticky top-0 bg-white z-50">
         <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
+            <img src="/tuunz-icon.svg" alt="Tuunz" className="w-8 h-8" />
             <span className="font-bold text-2xl tracking-tight">Tuunz</span>
             <span className="text-zinc-500 text-sm font-medium ml-2 hidden sm:inline-block">
               Garage Sales
@@ -56,13 +57,26 @@ export default function Layout() {
             </NavLink>
             <button
               type="button"
-              onClick={user ? logout : login}
-              className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 ml-1"
+              onClick={() => {
+                if (user) {
+                  logout();
+                  return;
+                }
+                login();
+              }}
+              disabled={!user && !authEnabled}
+              title={!user && !authEnabled ? 'Login is currently unavailable' : undefined}
+              className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 ml-1 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {user ? <LogOut className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
               <span className="hidden sm:inline">{user ? 'Logout' : 'Login'}</span>
             </button>
           </nav>
+        </div>
+        <div className="border-t border-zinc-100">
+          <p className="max-w-5xl mx-auto px-4 py-2 text-xs sm:text-sm text-zinc-600">
+            Search local garage sales, post your own, and invite friends to list on <span className="font-semibold text-zinc-900">tuunz.com</span>. The more people who post, the better Tuunz works for everyone.
+          </p>
         </div>
       </header>
 

@@ -6,6 +6,7 @@ import { MapPin, Navigation, Filter } from 'lucide-react';
 import L from 'leaflet';
 import { format, parseISO } from 'date-fns';
 import { isSaleActive, saleMatchesFilters, saleTimeDisplay } from '../utils/sales';
+import { setPageSeo } from '../utils/seo';
 
 // Fix for default marker icons in react-leaflet
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -19,6 +20,14 @@ export default function MapPage() {
   const [sales, setSales] = useState<GarageSale[]>([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState<SaleFilters>({ search: '', city: '', zip: '' });
+
+  useEffect(() => {
+    setPageSeo(
+      'Garage Sales Map',
+      'Explore garage sales on the map and get directions to nearby neighborhood sales.',
+      '/map'
+    );
+  }, []);
 
   useEffect(() => {
     fetch('/.netlify/functions/sales')
@@ -61,6 +70,7 @@ export default function MapPage() {
         <div className="max-w-5xl mx-auto">
           <div className="flex items-center gap-2 mb-3">
             <Filter className="w-4 h-4 text-zinc-500" />
+            <img src="/tuunz-icon.svg" alt="Tuunz" className="w-6 h-6" />
             <h2 className="text-lg font-semibold text-zinc-900">Filter sales</h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
