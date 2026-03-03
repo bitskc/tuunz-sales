@@ -7,6 +7,7 @@ import { useIdentity } from '../identity';
 import { useSavedSales } from '../hooks/useSavedSales';
 import SaleDetailModal from '../components/SaleDetailModal';
 import { shareSale } from '../utils/share';
+import { getStatusBadge } from '../utils/liveStatus';
 
 export default function CardPage() {
   const [sales, setSales] = useState<GarageSale[]>([]);
@@ -142,6 +143,14 @@ export default function CardPage() {
                       <Share2 className="w-5 h-5 text-zinc-300 hover:text-zinc-600 transition-colors" />
                     </button>
                   </div>
+                  {(() => {
+                    const badge = getStatusBadge(sale.liveStatus);
+                    return badge ? (
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium mb-2 ${badge.className}`}>
+                        {badge.icon} {badge.label}
+                      </span>
+                    ) : null;
+                  })()}
                   <p className="text-zinc-600 text-sm mb-4 line-clamp-3">
                     {sale.description}
                   </p>

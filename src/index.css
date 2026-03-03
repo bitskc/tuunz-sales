@@ -19,3 +19,55 @@
 .leaflet-container {
   @apply font-sans;
 }
+
+/* Live Pulse marker animations */
+@keyframes pulse-ring {
+  0% { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+
+.live-marker-open .pulse-ring,
+.live-marker-busy .pulse-ring {
+  animation: pulse-ring 1.8s ease-out infinite;
+}
+
+.live-marker-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  position: relative;
+  z-index: 2;
+}
+
+.pulse-ring {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  top: 0; left: 0;
+  z-index: 1;
+}
+
+.live-marker-wrapper {
+  position: relative;
+  width: 14px;
+  height: 14px;
+}
+
+/* Status dot colors */
+.live-marker-opening-soon .live-marker-dot { background: #a1a1aa; }
+.live-marker-opening-soon .pulse-ring { background: #a1a1aa; }
+
+.live-marker-open .live-marker-dot { background: #22c55e; }
+.live-marker-open .pulse-ring { background: #22c55e; }
+
+.live-marker-busy .live-marker-dot { background: #ef4444; }
+.live-marker-busy .pulse-ring { background: #ef4444; }
+
+.live-marker-winding-down .live-marker-dot { background: #eab308; }
+.live-marker-winding-down .pulse-ring { background: #eab308; }
+
+.live-marker-closed .live-marker-dot { background: #3f3f46; opacity: 0.5; }
+.live-marker-closed .pulse-ring { display: none; }

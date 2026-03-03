@@ -7,6 +7,7 @@ import L from 'leaflet';
 import { isSaleActive, saleMatchesFilters, saleTimeDisplay, formatDateRange } from '../utils/sales';
 import { setPageSeo } from '../utils/seo';
 import SaleDetailModal from '../components/SaleDetailModal';
+import { getStatusBadge } from '../utils/liveStatus';
 
 // Fix for default marker icons in react-leaflet
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -15,6 +16,23 @@ L.Icon.Default.mergeOptions({
   iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
 });
+
+const defaultIcon = new L.Icon.Default();
+
+function makeLiveIcon(status: string): L.DivIcon {
+  return L.divIcon({
+    className: `live-marker-wrapper live-marker-${status}`,
+    html: `<div class="pulse-ring"></div><div class="live-marker-dot"></div>`,
+    iconSize: [14, 14],
+    iconAnchor: [7, 7],
+    popupAnchor: [0, -10],
+  });
+}
+
+function getMarkerIcon(sale: GarageSale): L.Icon | L.DivIcon {
+  if (sale.liveStatus) return makeLiveIcon(sale.liveStatus);
+  return defaultIcon;
+}
 
 function MapClickHandler() {
   const map = useMapEvents({
@@ -133,13 +151,21 @@ export default function MapPage() {
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
             {filteredSales.map((sale) => (
-              <Marker key={sale.id} position={[sale.lat, sale.lng]}>
+              <Marker key={sale.id} position={[sale.lat, sale.lng]} icon={getMarkerIcon(sale)}>
                 <Popup className="custom-popup">
                   <div className="p-1">
                     {sale.images?.[0] && (
                       <img src={sale.images[0]} alt={sale.title} className="w-full max-h-32 object-cover rounded mb-2" />
                     )}
                     <h3 className="font-bold text-lg mb-1">{sale.title}</h3>
+                    {(() => {
+                      const badge = getStatusBadge(sale.liveStatus);
+                      return badge ? (
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium mb-2 ${badge.className}`}>
+                          {badge.icon} {badge.label}
+                        </span>
+                      ) : null;
+                    })()}
                     <p className="text-sm text-zinc-600 mb-2">{sale.description}</p>
                     <div className="flex items-start gap-2 text-sm text-zinc-500 mb-1">
                       <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0" />

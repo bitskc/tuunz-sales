@@ -6,6 +6,7 @@ import { setPageSeo } from '../utils/seo';
 import { useIdentity } from '../identity';
 import { useSavedSales } from '../hooks/useSavedSales';
 import SaleDetailModal from '../components/SaleDetailModal';
+import { getStatusBadge } from '../utils/liveStatus';
 
 type SortKey = 'title' | 'address' | 'startDate';
 type SortDir = 'asc' | 'desc';
@@ -155,6 +156,14 @@ export default function TablePage() {
                         <td className="px-5 py-4">
                           <div className="font-semibold text-zinc-900">{sale.title}</div>
                           <div className="text-zinc-500 text-sm line-clamp-2 mt-0.5 max-w-md">{sale.description}</div>
+                          {(() => {
+                            const badge = getStatusBadge(sale.liveStatus);
+                            return badge ? (
+                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium mt-1 ${badge.className}`}>
+                                {badge.icon} {badge.label}
+                              </span>
+                            ) : null;
+                          })()}
                         </td>
                         <td className="px-5 py-4 text-zinc-600 text-sm">{sale.address}</td>
                         <td className="px-5 py-4 text-zinc-600 text-sm whitespace-nowrap">{formatDateRange(sale, 'MMM d, yyyy')}</td>
@@ -193,6 +202,14 @@ export default function TablePage() {
                 <div key={sale.id} className="bg-white rounded-xl border border-zinc-200 p-4">
                   <h3 className="font-semibold text-zinc-900 line-clamp-1">{sale.title}</h3>
                   <p className="text-zinc-500 text-xs line-clamp-1 mt-0.5">{sale.description}</p>
+                  {(() => {
+                    const badge = getStatusBadge(sale.liveStatus);
+                    return badge ? (
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium mt-1.5 ${badge.className}`}>
+                        {badge.icon} {badge.label}
+                      </span>
+                    ) : null;
+                  })()}
                   <div className="mt-3 space-y-1.5 text-sm text-zinc-600">
                     <div className="flex items-start gap-2">
                       <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0 text-zinc-400" />

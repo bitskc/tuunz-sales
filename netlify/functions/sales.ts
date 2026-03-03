@@ -19,9 +19,10 @@ export interface GarageSale {
   createdAt: string;
   images?: string[];
   userId?: string;
+  liveStatus?: string;
 }
 
-const EXPECTED_HEADERS = ['id', 'title', 'description', 'address', 'lat', 'lng', 'startDate', 'endDate', 'startTime', 'endTime', 'createdAt', 'images', 'userId'];
+const EXPECTED_HEADERS = ['id', 'title', 'description', 'address', 'lat', 'lng', 'startDate', 'endDate', 'startTime', 'endTime', 'createdAt', 'images', 'userId', 'liveStatus'];
 
 // --- Auth helpers ---
 
@@ -159,6 +160,7 @@ async function getSales(): Promise<GarageSale[]> {
         createdAt: row.get('createdAt'),
         images: (() => { try { return JSON.parse(row.get('images') || '[]'); } catch { return []; } })(),
         userId: row.get('userId') || undefined,
+        liveStatus: row.get('liveStatus') || undefined,
       };
     });
   } catch (error) {
@@ -237,6 +239,7 @@ const handler: Handler = async (event) => {
         createdAt: new Date().toISOString(),
         images: Array.isArray(images) ? images : [],
         userId: user.id,
+        liveStatus: undefined,
       };
 
       await saveSale(newSale);
@@ -311,6 +314,7 @@ const handler: Handler = async (event) => {
         createdAt: row.get('createdAt'),
         images: Array.isArray(images) ? images : [],
         userId: user.id,
+        liveStatus: row.get('liveStatus') || undefined,
       };
 
       return {
@@ -321,6 +325,45 @@ const handler: Handler = async (event) => {
     } catch (error: any) {
       console.error('Error updating sale:', error);
       return { statusCode: 500, body: error?.message || 'Failed to update sale' };
+    }
+  }
+
+  if (event.httpMethod === 'PATCH') {
+    const token = extractBearer(event);
+    if (!token) return { statusCode: 401, body: 'Unauthorized' };
+    const user = await verifySupabaseToken(token);
+    if (!user) return { statusCode: 401, body: 'Unauthorized' };
+
+    const id = event.queryStringParameters?.id;
+    if (!id) return { statusCode: 400, body: 'Missing sale id' };
+    if (!event.body) return { statusCode: 400, body: 'Missing body' };
+
+    try {
+      const { liveStatus } = JSON.parse(event.body);
+      const validStatuses = ['opening-soon', 'open', 'busy', 'winding-down', 'closed', ''];
+      if (liveStatus !== undefined && !validStatuses.includes(liveStatus)) {
+        return { statusCode: 400, body: 'Invalid status value' };
+      }
+
+      const sheetDoc = await initGoogleSheets();
+      if (!sheetDoc) return { statusCode: 503, body: 'Sheet unavailable' };
+
+      const sheet = sheetDoc.sheetsByIndex[0];
+      const row = await findRowById(sheet, id);
+      if (!row) return { statusCode: 404, body: 'Sale not found' };
+      if (row.get('userId') !== user.id) return { statusCode: 403, body: 'Forbidden' };
+
+      row.assign({ liveStatus: liveStatus || '' });
+      await row.save({ raw: true } as any);
+
+      return {
+        statusCode: 200,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, liveStatus: liveStatus || undefined }),
+      };
+    } catch (error: any) {
+      console.error('Error updating status:', error);
+      return { statusCode: 500, body: error?.message || 'Failed to update status' };
     }
   }
 

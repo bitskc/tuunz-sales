@@ -5,6 +5,7 @@ import { saleTimeDisplay, formatDateRange } from '../utils/sales';
 import { useIdentity } from '../identity';
 import { useSavedSales } from '../hooks/useSavedSales';
 import { shareSale } from '../utils/share';
+import { getStatusBadge } from '../utils/liveStatus';
 
 interface Props {
   sale: GarageSale;
@@ -86,7 +87,17 @@ export default function SaleDetailModal({ sale, onClose }: Props) {
         {/* Content */}
         <div className="overflow-y-auto flex-1 p-6">
           <div className="flex items-start justify-between gap-3 mb-4">
-            <h2 className="text-2xl font-bold text-zinc-900 leading-tight">{sale.title}</h2>
+            <div>
+              <h2 className="text-2xl font-bold text-zinc-900 leading-tight">{sale.title}</h2>
+              {(() => {
+                const badge = getStatusBadge(sale.liveStatus);
+                return badge ? (
+                  <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold mt-2 ${badge.className}`}>
+                    {badge.icon} {badge.label}
+                  </span>
+                ) : null;
+              })()}
+            </div>
             <button
               type="button"
               onClick={() => user ? toggleSave(sale.id) : login()}

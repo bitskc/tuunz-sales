@@ -9,6 +9,7 @@ import { saleTimeDisplay, formatDateRange } from '../utils/sales';
 import { setPageSeo } from '../utils/seo';
 import { useIdentity } from '../identity';
 import { useSavedSales } from '../hooks/useSavedSales';
+import { getStatusBadge } from '../utils/liveStatus';
 
 // Fix default Leaflet icon
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -201,6 +202,14 @@ export default function CollectionPage() {
                     <Heart className={`w-5 h-5 ${isSaved(sale.id) ? 'fill-red-500 text-red-500' : 'text-zinc-300 hover:text-red-400'} transition-colors`} />
                   </button>
                 </div>
+                {(() => {
+                  const badge = getStatusBadge(sale.liveStatus);
+                  return badge ? (
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium mb-1 ${badge.className}`}>
+                      {badge.icon} {badge.label}
+                    </span>
+                  ) : null;
+                })()}
                 <p className="text-zinc-600 text-sm mb-3 line-clamp-2">{sale.description}</p>
                 <div className="space-y-1.5 text-sm text-zinc-500">
                   <div className="flex items-start gap-2">

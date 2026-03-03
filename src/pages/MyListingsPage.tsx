@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { GarageSale } from '../types';
-import { ClipboardList, MapPin, Calendar, Clock, Pencil, Trash2, Loader2, AlertCircle } from 'lucide-react';
+import { GarageSale, LiveStatus } from '../types';
+import { ClipboardList, MapPin, Calendar, Clock, Pencil, Trash2, Loader2, AlertCircle, Radio } from 'lucide-react';
 import { isSaleActive, saleTimeDisplay, formatDateRange } from '../utils/sales';
 import { setPageSeo } from '../utils/seo';
 import { useIdentity } from '../identity';
 import EditListingModal from '../components/EditListingModal';
+import { STATUS_OPTIONS, CLEAR_OPTION, getStatusOption } from '../utils/liveStatus';
 
 export default function MyListingsPage() {
   const { user, login, getToken } = useIdentity();
@@ -14,6 +15,7 @@ export default function MyListingsPage() {
   const [deleteTarget, setDeleteTarget] = useState<GarageSale | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  const [statusLoading, setStatusLoading] = useState<string | null>(null);
 
   useEffect(() => {
     setPageSeo('My Sales', 'Manage the garage sales you have posted on Tuunz.', '/my-listings');
@@ -63,6 +65,26 @@ export default function MyListingsPage() {
     setEditTarget(null);
   };
 
+  const handleStatusChange = async (saleId: string, newStatus: LiveStatus | '') => {
+    setStatusLoading(saleId);
+    try {
+      const token = await getToken();
+      const res = await fetch(`/.netlify/functions/sales?id=${saleId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ liveStatus: newStatus }),
+      });
+      if (!res.ok) throw new Error('Failed to update status');
+      setAllSales((prev) =>
+        prev.map((s) => s.id === saleId ? { ...s, liveStatus: newStatus || undefined } : s)
+      );
+    } catch (err) {
+      console.error('Status update failed', err);
+    } finally {
+      setStatusLoading(null);
+    }
+  };
+
   if (!user) {
     return (
       <div className="flex-1 bg-zinc-50 py-8">
@@ -89,7 +111,7 @@ export default function MyListingsPage() {
         <div className="flex flex-col gap-4 mb-8">
           <h1 className="text-3xl font-bold tracking-tight text-zinc-900">My Sales</h1>
           <p className="text-sm text-zinc-600">
-            Listings you've posted — including expired ones. Edit or delete any listing below.
+            Listings you've posted — including expired ones. Set your live status so buyers know when you're open and when you're done.
           </p>
         </div>
 
@@ -145,6 +167,46 @@ export default function MyListingsPage() {
                       </div>
                     </div>
                   </div>
+
+                  {/* Live Pulse status controls */}
+                  {active && (
+                    <div className="px-5 pb-4">
+                      <div className="flex items-center gap-1.5 mb-2">
+                        <Radio className="w-3.5 h-3.5 text-zinc-400" />
+                        <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wide">Live Status</span>
+                        {statusLoading === sale.id && (
+                          <Loader2 className="w-3 h-3 animate-spin text-zinc-400" />
+                        )}
+                      </div>
+                      <p className="text-xs text-zinc-400 mb-2">
+                        {sale.liveStatus
+                          ? getStatusOption(sale.liveStatus)?.description
+                          : 'Tap a status to let buyers know if you\'re open or closed'}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {STATUS_OPTIONS.map((opt) => {
+                          const selected = sale.liveStatus === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              disabled={statusLoading === sale.id}
+                              onClick={() => handleStatusChange(sale.id, selected ? '' : opt.value as LiveStatus)}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-all disabled:opacity-50 ${
+                                selected
+                                  ? `${opt.bg} ${opt.color} ${opt.border} ring-2 ring-offset-1 ring-current`
+                                  : 'bg-white text-zinc-500 border-zinc-200 hover:border-zinc-300'
+                              }`}
+                            >
+                              <span>{opt.icon}</span>
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   <div className="p-4 border-t border-zinc-100 bg-zinc-50 flex gap-2">
                     <button
                       type="button"

@@ -1,3 +1,5 @@
+export type LiveStatus = 'opening-soon' | 'open' | 'busy' | 'winding-down' | 'closed';
+
 export interface GarageSale {
   id: string;
   title: string;
@@ -12,6 +14,7 @@ export interface GarageSale {
   createdAt: string;
   images?: string[];
   userId?: string;
+  liveStatus?: LiveStatus;
 }
 
 export interface SaleFilters {
