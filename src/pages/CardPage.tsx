@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { GarageSale, SaleFilters } from '../types';
-import { MapPin, Calendar, Clock, Navigation, Heart } from 'lucide-react';
+import { MapPin, Calendar, Clock, Navigation, Heart, Share2 } from 'lucide-react';
 import { isSaleActive, saleMatchesFilters, saleTimeDisplay, formatDateRange } from '../utils/sales';
 import { setPageSeo } from '../utils/seo';
 import { useIdentity } from '../identity';
 import { useSavedSales } from '../hooks/useSavedSales';
 import SaleDetailModal from '../components/SaleDetailModal';
+import { shareSale } from '../utils/share';
 
 export default function CardPage() {
   const [sales, setSales] = useState<GarageSale[]>([]);
@@ -131,6 +132,14 @@ export default function CardPage() {
                       title={isSaved(sale.id) ? 'Remove from saved' : 'Save this sale'}
                     >
                       <Heart className={`w-5 h-5 ${isSaved(sale.id) ? 'fill-red-500 text-red-500' : 'text-zinc-300 hover:text-red-400'} transition-colors`} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); shareSale(sale); }}
+                      className="flex-shrink-0 p-1 -mt-1"
+                      title="Share this sale"
+                    >
+                      <Share2 className="w-5 h-5 text-zinc-300 hover:text-zinc-600 transition-colors" />
                     </button>
                   </div>
                   <p className="text-zinc-600 text-sm mb-4 line-clamp-3">

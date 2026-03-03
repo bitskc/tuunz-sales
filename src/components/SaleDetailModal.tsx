@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { GarageSale } from '../types';
-import { X, MapPin, Calendar, Clock, Navigation, Heart, ChevronLeft, ChevronRight } from 'lucide-react';
+import { X, MapPin, Calendar, Clock, Navigation, Heart, Share2, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { saleTimeDisplay, formatDateRange } from '../utils/sales';
 import { useIdentity } from '../identity';
 import { useSavedSales } from '../hooks/useSavedSales';
+import { shareSale } from '../utils/share';
 
 interface Props {
   sale: GarageSale;
@@ -14,6 +15,7 @@ export default function SaleDetailModal({ sale, onClose }: Props) {
   const { user, login } = useIdentity();
   const { toggleSave, isSaved } = useSavedSales();
   const [photoIndex, setPhotoIndex] = useState(0);
+  const [copied, setCopied] = useState(false);
   const photos = sale.images ?? [];
 
   const saved = isSaved(sale.id);
@@ -125,6 +127,18 @@ export default function SaleDetailModal({ sale, onClose }: Props) {
             <Navigation className="w-4 h-4" />
             Get Directions
           </a>
+          <button
+            type="button"
+            onClick={async () => {
+              await shareSale(sale);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            }}
+            className="flex items-center justify-center gap-2 w-full bg-white text-zinc-900 border border-zinc-300 py-3 px-4 rounded-xl text-sm font-semibold hover:bg-zinc-50 transition-colors mt-2"
+          >
+            {copied ? <Check className="w-4 h-4 text-green-600" /> : <Share2 className="w-4 h-4" />}
+            {copied ? 'Link Copied!' : 'Share This Sale'}
+          </button>
         </div>
       </div>
     </div>
