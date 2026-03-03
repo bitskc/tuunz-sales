@@ -3,9 +3,19 @@ import { GarageSale, SaleFilters } from '../types';
 
 const TIME_FORMATS = ['HH:mm', 'H:mm', 'h:mm a', 'hh:mm a'];
 
+function safeParseISO(value: unknown): Date | null {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  try {
+    const parsed = parseISO(value);
+    return isValid(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 function parseTimeOnDate(dateStr: string, timeStr?: string): Date | null {
-  const baseDate = parseISO(dateStr);
-  if (!isValid(baseDate)) return null;
+  const baseDate = safeParseISO(dateStr);
+  if (!baseDate) return null;
   if (!timeStr) return null;
 
   const normalized = timeStr.trim().toUpperCase();
@@ -18,8 +28,8 @@ function parseTimeOnDate(dateStr: string, timeStr?: string): Date | null {
 
 export function isSaleActive(sale: GarageSale, now: Date = new Date()) {
   const endDate = sale.endDate || sale.startDate;
-  const parsed = parseISO(endDate);
-  if (!isValid(parsed)) return true;
+  const parsed = safeParseISO(endDate);
+  if (!parsed) return true;
   return endOfDay(parsed) >= now;
 }
 
@@ -35,14 +45,14 @@ export function saleMatchesFilters(sale: GarageSale, filters: SaleFilters) {
   if (zip && !matchesText(sale.address, zip)) return false;
 
   if (startDate) {
-    const saleStart = parseISO(sale.startDate);
-    const filterStart = parseISO(startDate);
-    if (isValid(saleStart) && isValid(filterStart) && isBefore(saleStart, filterStart)) return false;
+    const saleStart = safeParseISO(sale.startDate);
+    const filterStart = safeParseISO(startDate);
+    if (saleStart && filterStart && isBefore(saleStart, filterStart)) return false;
   }
   if (endDate) {
-    const saleEnd = parseISO(sale.endDate || sale.startDate);
-    const filterEnd = parseISO(endDate);
-    if (isValid(saleEnd) && isValid(filterEnd) && isAfter(saleEnd, filterEnd)) return false;
+    const saleEnd = safeParseISO(sale.endDate || sale.startDate);
+    const filterEnd = safeParseISO(endDate);
+    if (saleEnd && filterEnd && isAfter(saleEnd, filterEnd)) return false;
   }
 
   return true;
@@ -64,12 +74,11 @@ export function saleTimeDisplay(sale: GarageSale) {
 }
 
 export function formatDateRange(sale: GarageSale, fmt = 'EEEE, MMM d, yyyy'): string {
-  if (!sale.startDate) return 'Date TBD';
-  const start = parseISO(sale.startDate);
-  if (!isValid(start)) return 'Date TBD';
+  const start = safeParseISO(sale.startDate);
+  if (!start) return 'Date TBD';
   const startStr = format(start, fmt);
   if (!sale.endDate || sale.endDate === sale.startDate) return startStr;
-  const end = parseISO(sale.endDate);
-  if (!isValid(end)) return startStr;
+  const end = safeParseISO(sale.endDate);
+  if (!end) return startStr;
   return `${startStr} – ${format(end, fmt)}`;
 }

@@ -3,7 +3,7 @@ import { GoogleSpreadsheet } from 'google-spreadsheet';
 import { JWT } from 'google-auth-library';
 import { createClient, User } from '@supabase/supabase-js';
 import crypto from 'crypto';
-import { addDays, format } from 'date-fns';
+import { addDays, format, isValid, parseISO } from 'date-fns';
 
 export interface GarageSale {
   id: string;
@@ -124,6 +124,16 @@ function createMockSales(): GarageSale[] {
   ];
 }
 
+function normalizeIsoDate(value: unknown): string {
+  if (typeof value !== 'string' || !value.trim()) return '';
+  try {
+    const parsed = parseISO(value);
+    return isValid(parsed) ? format(parsed, 'yyyy-MM-dd') : '';
+  } catch {
+    return '';
+  }
+}
+
 
 async function getSales(): Promise<GarageSale[]> {
   const sheetDoc = await initGoogleSheets();
@@ -132,21 +142,25 @@ async function getSales(): Promise<GarageSale[]> {
   try {
     const sheet = sheetDoc.sheetsByIndex[0];
     const rows = await sheet.getRows();
-    return rows.map((row) => ({
-      id: row.get('id'),
-      title: row.get('title'),
-      description: row.get('description'),
-      address: row.get('address'),
-      lat: parseFloat(row.get('lat')),
-      lng: parseFloat(row.get('lng')),
-      startDate: row.get('startDate'),
-      endDate: row.get('endDate'),
-      startTime: row.get('startTime'),
-      endTime: row.get('endTime'),
-      createdAt: row.get('createdAt'),
-      images: (() => { try { return JSON.parse(row.get('images') || '[]'); } catch { return []; } })(),
-      userId: row.get('userId') || undefined,
-    }));
+    return rows.map((row) => {
+      const startDate = normalizeIsoDate(row.get('startDate'));
+      const endDate = normalizeIsoDate(row.get('endDate')) || startDate;
+      return {
+        id: row.get('id'),
+        title: row.get('title'),
+        description: row.get('description'),
+        address: row.get('address'),
+        lat: parseFloat(row.get('lat')),
+        lng: parseFloat(row.get('lng')),
+        startDate,
+        endDate,
+        startTime: row.get('startTime'),
+        endTime: row.get('endTime'),
+        createdAt: row.get('createdAt'),
+        images: (() => { try { return JSON.parse(row.get('images') || '[]'); } catch { return []; } })(),
+        userId: row.get('userId') || undefined,
+      };
+    });
   } catch (error) {
     console.error('Error fetching sales:', error);
     return createMockSales();
@@ -160,7 +174,10 @@ async function saveSale(sale: GarageSale) {
   }
 
   const sheet = sheetDoc.sheetsByIndex[0];
-  await sheet.addRow({ ...sale, images: JSON.stringify(sale.images ?? []) } as any, { insert: true } as any);
+  await sheet.addRow(
+    { ...sale, images: JSON.stringify(sale.images ?? []) } as any,
+    { insert: true, raw: true } as any
+  );
 }
 
 const handler: Handler = async (event) => {
@@ -196,8 +213,14 @@ const handler: Handler = async (event) => {
       const parsed = JSON.parse(event.body);
       const { id: clientId, title, description, address, lat, lng, startDate, endDate, startTime, endTime, images } = parsed;
 
-      if (!title || !description || !address || lat === undefined || lng === undefined || !startDate) {
+      const normalizedStartDate = normalizeIsoDate(startDate);
+      const normalizedEndDate = endDate ? normalizeIsoDate(endDate) : normalizedStartDate;
+
+      if (!title || !description || !address || lat === undefined || lng === undefined || !normalizedStartDate) {
         return { statusCode: 400, body: 'Missing required fields' };
+      }
+      if (endDate && !normalizedEndDate) {
+        return { statusCode: 400, body: 'Invalid endDate' };
       }
 
       const newSale: GarageSale = {
@@ -207,8 +230,8 @@ const handler: Handler = async (event) => {
         address,
         lat,
         lng,
-        startDate,
-        endDate: endDate || startDate,
+        startDate: normalizedStartDate,
+        endDate: normalizedEndDate || normalizedStartDate,
         startTime,
         endTime,
         createdAt: new Date().toISOString(),
@@ -242,8 +265,14 @@ const handler: Handler = async (event) => {
     try {
       const { title, description, address, lat, lng, startDate, endDate, startTime, endTime, images } = JSON.parse(event.body);
 
-      if (!title || !description || !address || lat === undefined || lng === undefined || !startDate) {
+      const normalizedStartDate = normalizeIsoDate(startDate);
+      const normalizedEndDate = endDate ? normalizeIsoDate(endDate) : normalizedStartDate;
+
+      if (!title || !description || !address || lat === undefined || lng === undefined || !normalizedStartDate) {
         return { statusCode: 400, body: 'Missing required fields' };
+      }
+      if (endDate && !normalizedEndDate) {
+        return { statusCode: 400, body: 'Invalid endDate' };
       }
 
       const sheetDoc = await initGoogleSheets();
@@ -260,8 +289,8 @@ const handler: Handler = async (event) => {
         address,
         lat: String(lat),
         lng: String(lng),
-        startDate,
-        endDate: endDate || startDate,
+        startDate: normalizedStartDate,
+        endDate: normalizedEndDate || normalizedStartDate,
         startTime: startTime || '',
         endTime: endTime || '',
         images: JSON.stringify(Array.isArray(images) ? images : []),
@@ -275,8 +304,8 @@ const handler: Handler = async (event) => {
         address,
         lat: parseFloat(String(lat)),
         lng: parseFloat(String(lng)),
-        startDate,
-        endDate: endDate || startDate,
+        startDate: normalizedStartDate,
+        endDate: normalizedEndDate || normalizedStartDate,
         startTime,
         endTime,
         createdAt: row.get('createdAt'),
