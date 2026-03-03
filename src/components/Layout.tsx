@@ -1,99 +1,91 @@
-import { Outlet, NavLink } from 'react-router-dom';
-import { Map, LayoutGrid, TableProperties, Bookmark, PlusCircle, LogIn, LogOut, ClipboardList, Route as RouteIcon } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { Outlet, NavLink, useLocation } from 'react-router-dom';
+import {
+  Map, LayoutGrid, TableProperties, Bookmark, PlusCircle,
+  LogIn, LogOut, ClipboardList, Route as RouteIcon, MoreHorizontal, X,
+} from 'lucide-react';
 import { useIdentity } from '../identity';
+
+/* ── shared link style helper ── */
+function navCls(isActive: boolean) {
+  return `flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+    isActive
+      ? 'bg-zinc-100 text-zinc-900'
+      : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50'
+  }`;
+}
+
+function mobileTabCls(isActive: boolean) {
+  return `flex flex-col items-center gap-0.5 text-[11px] font-medium transition-colors ${
+    isActive ? 'text-zinc-900' : 'text-zinc-500'
+  }`;
+}
 
 export default function Layout() {
   const { user, login, logout } = useIdentity();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+
+  // Close the More menu when the route changes
+  useEffect(() => { setMoreOpen(false); }, [location.pathname]);
+
+  // Close when clicking outside the More popover
+  useEffect(() => {
+    if (!moreOpen) return;
+    function handleClick(e: MouseEvent) {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
+        setMoreOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [moreOpen]);
+
+  /* Which "More" paths count as active for the More tab highlight */
+  const morePaths = ['/table', '/route', '/my-listings'];
+  const moreIsActive = morePaths.includes(location.pathname);
+
   return (
     <div className="min-h-screen bg-white text-zinc-900 font-sans flex flex-col">
+      {/* ────────────────── Top header ────────────────── */}
       <header className="border-b border-zinc-200 sticky top-0 bg-white z-50">
-        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+        <div className="max-w-5xl mx-auto px-4 h-14 sm:h-16 flex items-center justify-between">
+          {/* Logo */}
           <div className="flex items-center gap-2">
             <img src="/Tuunz_with_excla.avif" alt="Tuunz" className="h-8 w-auto" />
           </div>
-          <nav className="flex items-center gap-1">
-            <NavLink
-              to="/map"
-              className={({ isActive }) =>
-                `flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'bg-zinc-100 text-zinc-900'
-                    : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50'
-                }`
-              }
-            >
+
+          {/* Desktop nav — hidden on mobile */}
+          <nav className="hidden sm:flex items-center gap-1">
+            <NavLink to="/map" className={({ isActive }) => navCls(isActive)}>
               <Map className="w-4 h-4" />
-              <span className="hidden sm:inline">Map</span>
+              <span>Map</span>
             </NavLink>
-            <NavLink
-              to="/cards"
-              className={({ isActive }) =>
-                `flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'bg-zinc-100 text-zinc-900'
-                    : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50'
-                }`
-              }
-            >
+            <NavLink to="/cards" className={({ isActive }) => navCls(isActive)}>
               <LayoutGrid className="w-4 h-4" />
-              <span className="hidden sm:inline">Cards</span>
+              <span>Cards</span>
             </NavLink>
-            <NavLink
-              to="/table"
-              className={({ isActive }) =>
-                `flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'bg-zinc-100 text-zinc-900'
-                    : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50'
-                }`
-              }
-            >
+            <NavLink to="/table" className={({ isActive }) => navCls(isActive)}>
               <TableProperties className="w-4 h-4" />
-              <span className="hidden sm:inline">List</span>
+              <span>List</span>
             </NavLink>
             {user && (
-              <NavLink
-                to="/saved"
-                className={({ isActive }) =>
-                  `flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-zinc-100 text-zinc-900'
-                      : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50'
-                  }`
-                }
-              >
+              <NavLink to="/saved" className={({ isActive }) => navCls(isActive)}>
                 <Bookmark className="w-4 h-4" />
-                <span className="hidden sm:inline">Saved</span>
+                <span>Saved</span>
               </NavLink>
             )}
             {user && (
-              <NavLink
-                to="/route"
-                className={({ isActive }) =>
-                  `flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-zinc-100 text-zinc-900'
-                      : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50'
-                  }`
-                }
-              >
+              <NavLink to="/route" className={({ isActive }) => navCls(isActive)}>
                 <RouteIcon className="w-4 h-4" />
-                <span className="hidden sm:inline">Route</span>
+                <span>Route</span>
               </NavLink>
             )}
             {user && (
-              <NavLink
-                to="/my-listings"
-                className={({ isActive }) =>
-                  `flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-zinc-100 text-zinc-900'
-                      : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50'
-                  }`
-                }
-              >
+              <NavLink to="/my-listings" className={({ isActive }) => navCls(isActive)}>
                 <ClipboardList className="w-4 h-4" />
-                <span className="hidden sm:inline">My Sales</span>
+                <span>My Sales</span>
               </NavLink>
             )}
             <NavLink
@@ -111,24 +103,35 @@ export default function Layout() {
             </NavLink>
             <button
               type="button"
-              onClick={() => {
-                if (user) {
-                  logout();
-                  return;
-                }
-                login();
-              }}
+              onClick={() => (user ? logout() : login())}
               className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 ml-1"
               title={user ? `Signed in as ${user.email} — click to sign out` : 'Sign in'}
             >
               {user ? <LogOut className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
               {user ? (
-                <span className="hidden sm:inline max-w-[120px] truncate">{user.email}</span>
+                <span className="max-w-[120px] truncate">{user.email}</span>
               ) : (
-                <span className="hidden sm:inline">Login</span>
+                <span>Login</span>
               )}
             </button>
           </nav>
+
+          {/* Mobile: show login/logout in header */}
+          <div className="flex sm:hidden items-center">
+            <button
+              type="button"
+              onClick={() => (user ? logout() : login())}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-md text-sm font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
+              title={user ? `Signed in as ${user.email} — click to sign out` : 'Sign in'}
+            >
+              {user ? <LogOut className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
+              {user ? (
+                <span className="max-w-[100px] truncate text-xs">{user.email}</span>
+              ) : (
+                <span className="text-xs">Login</span>
+              )}
+            </button>
+          </div>
         </div>
         <div className="border-t border-zinc-100">
           <p className="max-w-5xl mx-auto px-4 py-2 text-xs sm:text-sm text-zinc-600">
@@ -137,9 +140,85 @@ export default function Layout() {
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col">
+      {/* ────────────────── Main content ────────────────── */}
+      <main className="flex-1 flex flex-col pb-16 sm:pb-0">
         <Outlet />
       </main>
+
+      {/* ────────────────── Mobile bottom nav ────────────────── */}
+      <nav className="sm:hidden fixed bottom-0 inset-x-0 bg-white border-t border-zinc-200 z-50">
+        <div className="flex items-stretch justify-around h-14">
+          <NavLink to="/map" className={({ isActive }) => mobileTabCls(isActive)  + ' flex-1 justify-center'}>
+            <Map className="w-5 h-5" />
+            <span>Map</span>
+          </NavLink>
+
+          <NavLink to="/cards" className={({ isActive }) => mobileTabCls(isActive) + ' flex-1 justify-center'}>
+            <LayoutGrid className="w-5 h-5" />
+            <span>Cards</span>
+          </NavLink>
+
+          {user && (
+            <NavLink to="/saved" className={({ isActive }) => mobileTabCls(isActive) + ' flex-1 justify-center'}>
+              <Bookmark className="w-5 h-5" />
+              <span>Saved</span>
+            </NavLink>
+          )}
+
+          <NavLink to="/post" className={({ isActive }) => mobileTabCls(isActive) + ' flex-1 justify-center'}>
+            <PlusCircle className="w-5 h-5" />
+            <span>Post</span>
+          </NavLink>
+
+          {/* More menu */}
+          <div ref={moreRef} className="relative flex-1 flex items-center justify-center">
+            <button
+              type="button"
+              onClick={() => setMoreOpen((v) => !v)}
+              className={mobileTabCls(moreIsActive) + ' w-full justify-center'}
+            >
+              {moreOpen ? <X className="w-5 h-5" /> : <MoreHorizontal className="w-5 h-5" />}
+              <span>More</span>
+            </button>
+
+            {moreOpen && (
+              <div className="absolute bottom-full mb-2 right-0 w-48 bg-white rounded-lg shadow-lg border border-zinc-200 py-1 animate-in fade-in slide-in-from-bottom-2">
+                <NavLink
+                  to="/table"
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 px-4 py-3 text-sm ${isActive ? 'bg-zinc-50 font-semibold text-zinc-900' : 'text-zinc-700 hover:bg-zinc-50'}`
+                  }
+                >
+                  <TableProperties className="w-4 h-4" />
+                  List View
+                </NavLink>
+                {user && (
+                  <NavLink
+                    to="/route"
+                    className={({ isActive }) =>
+                      `flex items-center gap-3 px-4 py-3 text-sm ${isActive ? 'bg-zinc-50 font-semibold text-zinc-900' : 'text-zinc-700 hover:bg-zinc-50'}`
+                    }
+                  >
+                    <RouteIcon className="w-4 h-4" />
+                    Route
+                  </NavLink>
+                )}
+                {user && (
+                  <NavLink
+                    to="/my-listings"
+                    className={({ isActive }) =>
+                      `flex items-center gap-3 px-4 py-3 text-sm ${isActive ? 'bg-zinc-50 font-semibold text-zinc-900' : 'text-zinc-700 hover:bg-zinc-50'}`
+                    }
+                  >
+                    <ClipboardList className="w-4 h-4" />
+                    My Sales
+                  </NavLink>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </nav>
     </div>
   );
 }
