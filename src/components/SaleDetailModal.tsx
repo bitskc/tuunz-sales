@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { GarageSale } from '../types';
 import { X, MapPin, Calendar, Clock, Navigation, Heart, ChevronLeft, ChevronRight } from 'lucide-react';
-import { format, parseISO } from 'date-fns';
-import { saleTimeDisplay } from '../utils/sales';
+import { saleTimeDisplay, formatDateRange } from '../utils/sales';
 import { useIdentity } from '../identity';
 import { useSavedSales } from '../hooks/useSavedSales';
 
@@ -16,14 +15,6 @@ export default function SaleDetailModal({ sale, onClose }: Props) {
   const { toggleSave, isSaved } = useSavedSales();
   const [photoIndex, setPhotoIndex] = useState(0);
   const photos = sale.images ?? [];
-
-  const dateDisplay = () => {
-    const start = sale.startDate ? format(parseISO(sale.startDate), 'EEEE, MMM d, yyyy') : 'Date TBD';
-    const end = sale.endDate && sale.endDate !== sale.startDate
-      ? format(parseISO(sale.endDate), 'EEEE, MMM d, yyyy')
-      : null;
-    return end ? `${start} – ${end}` : start;
-  };
 
   const saved = isSaved(sale.id);
 
@@ -117,7 +108,7 @@ export default function SaleDetailModal({ sale, onClose }: Props) {
             </div>
             <div className="flex items-center gap-3 text-zinc-700">
               <Calendar className="w-5 h-5 flex-shrink-0 text-zinc-400" />
-              <span>{dateDisplay()}</span>
+              <span>{formatDateRange(sale)}</span>
             </div>
             <div className="flex items-center gap-3 text-zinc-700">
               <Clock className="w-5 h-5 flex-shrink-0 text-zinc-400" />

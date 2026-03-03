@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { GarageSale, SaleFilters } from '../types';
 import { Navigation, Filter, ChevronUp, ChevronDown, ArrowUpDown, MapPin, Calendar, Clock, Heart } from 'lucide-react';
-import { format, parseISO } from 'date-fns';
-import { isSaleActive, saleMatchesFilters, saleTimeDisplay } from '../utils/sales';
+import { isSaleActive, saleMatchesFilters, saleTimeDisplay, formatDateRange } from '../utils/sales';
 import { setPageSeo } from '../utils/seo';
 import { useIdentity } from '../identity';
 import { useSavedSales } from '../hooks/useSavedSales';
@@ -74,15 +73,6 @@ export default function TablePage() {
     return sortDir === 'asc'
       ? <ChevronUp className="w-3.5 h-3.5 text-zinc-900" />
       : <ChevronDown className="w-3.5 h-3.5 text-zinc-900" />;
-  };
-
-  const dateDisplay = (sale: GarageSale) => {
-    const start = sale.startDate ? format(parseISO(sale.startDate), 'MMM d, yyyy') : 'TBD';
-    const end = sale.endDate && sale.endDate !== sale.startDate
-      ? format(parseISO(sale.endDate), 'MMM d, yyyy')
-      : null;
-    if (end) return `${start} – ${end}`;
-    return start;
   };
 
   return (
@@ -167,7 +157,7 @@ export default function TablePage() {
                           <div className="text-zinc-500 text-sm line-clamp-2 mt-0.5 max-w-md">{sale.description}</div>
                         </td>
                         <td className="px-5 py-4 text-zinc-600 text-sm">{sale.address}</td>
-                        <td className="px-5 py-4 text-zinc-600 text-sm whitespace-nowrap">{dateDisplay(sale)}</td>
+                        <td className="px-5 py-4 text-zinc-600 text-sm whitespace-nowrap">{formatDateRange(sale, 'MMM d, yyyy')}</td>
                         <td className="px-5 py-4 text-zinc-600 text-sm whitespace-nowrap">{saleTimeDisplay(sale)}</td>
                         <td className="px-5 py-4 text-right">
                           <div className="flex items-center justify-end gap-3">
@@ -210,7 +200,7 @@ export default function TablePage() {
                     </div>
                     <div className="flex items-center gap-2">
                       <Calendar className="w-4 h-4 flex-shrink-0 text-zinc-400" />
-                      <span>{dateDisplay(sale)}</span>
+                      <span>{formatDateRange(sale, 'MMM d, yyyy')}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Clock className="w-4 h-4 flex-shrink-0 text-zinc-400" />

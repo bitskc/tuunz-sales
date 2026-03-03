@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { GarageSale } from '../types';
 import { MapPin, Calendar, Clock, Navigation, Bookmark, Heart } from 'lucide-react';
-import { format, parseISO } from 'date-fns';
-import { saleTimeDisplay } from '../utils/sales';
+import { saleTimeDisplay, formatDateRange } from '../utils/sales';
 import { setPageSeo } from '../utils/seo';
 import { useIdentity } from '../identity';
 import { useSavedSales } from '../hooks/useSavedSales';
@@ -36,15 +35,6 @@ export default function SavedPage() {
     () => sales.filter((s) => savedIds.has(s.id)),
     [sales, savedIds]
   );
-
-  const dateDisplay = (sale: GarageSale) => {
-    const start = sale.startDate ? format(parseISO(sale.startDate), 'EEEE, MMM d, yyyy') : 'Date TBD';
-    const end = sale.endDate && sale.endDate !== sale.startDate
-      ? format(parseISO(sale.endDate), 'EEEE, MMM d, yyyy')
-      : null;
-    if (end) return `${start} – ${end}`;
-    return start;
-  };
 
   if (!user) {
     return (
@@ -120,7 +110,7 @@ export default function SavedPage() {
                     </div>
                     <div className="flex items-center gap-2 text-sm text-zinc-500">
                       <Calendar className="w-4 h-4 flex-shrink-0" />
-                      <span>{dateDisplay(sale)}</span>
+                      <span>{formatDateRange(sale)}</span>
                     </div>
                     <div className="flex items-center gap-2 text-sm text-zinc-500">
                       <Clock className="w-4 h-4 flex-shrink-0" />

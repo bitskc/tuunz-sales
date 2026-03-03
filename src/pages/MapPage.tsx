@@ -4,8 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import { GarageSale, SaleFilters } from '../types';
 import { MapPin, Navigation, Filter } from 'lucide-react';
 import L from 'leaflet';
-import { format, parseISO } from 'date-fns';
-import { isSaleActive, saleMatchesFilters, saleTimeDisplay } from '../utils/sales';
+import { isSaleActive, saleMatchesFilters, saleTimeDisplay, formatDateRange } from '../utils/sales';
 import { setPageSeo } from '../utils/seo';
 import SaleDetailModal from '../components/SaleDetailModal';
 
@@ -61,12 +60,6 @@ export default function MapPage() {
 
   const setFilter = (key: keyof SaleFilters, value: string) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
-  };
-
-  const dateDisplay = (sale: GarageSale) => {
-    const start = sale.startDate ? format(parseISO(sale.startDate), 'MMM d, yyyy') : 'Date TBD';
-    const end = sale.endDate && sale.endDate !== sale.startDate ? format(parseISO(sale.endDate), 'MMM d, yyyy') : null;
-    return end ? `${start} – ${end}` : start;
   };
 
   // Default center (US)
@@ -152,7 +145,7 @@ export default function MapPage() {
                       <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0" />
                       <span>{sale.address}</span>
                     </div>
-                    <div className="text-sm font-medium text-zinc-800 mb-1">{dateDisplay(sale)}</div>
+                    <div className="text-sm font-medium text-zinc-800 mb-1">{formatDateRange(sale, 'MMM d, yyyy')}</div>
                     <div className="text-sm text-zinc-700 mb-3">{saleTimeDisplay(sale)}</div>
                     <button
                       type="button"

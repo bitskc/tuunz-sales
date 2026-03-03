@@ -36,11 +36,13 @@ export function saleMatchesFilters(sale: GarageSale, filters: SaleFilters) {
 
   if (startDate) {
     const saleStart = parseISO(sale.startDate);
-    if (isBefore(saleStart, parseISO(startDate))) return false;
+    const filterStart = parseISO(startDate);
+    if (isValid(saleStart) && isValid(filterStart) && isBefore(saleStart, filterStart)) return false;
   }
   if (endDate) {
     const saleEnd = parseISO(sale.endDate || sale.startDate);
-    if (isAfter(saleEnd, parseISO(endDate))) return false;
+    const filterEnd = parseISO(endDate);
+    if (isValid(saleEnd) && isValid(filterEnd) && isAfter(saleEnd, filterEnd)) return false;
   }
 
   return true;
@@ -59,4 +61,15 @@ export function saleTimeDisplay(sale: GarageSale) {
   if (sale.startTime && sale.endTime) return `${formatSaleTime(sale.startTime)} - ${formatSaleTime(sale.endTime)}`;
   if (sale.startTime) return formatSaleTime(sale.startTime);
   return 'Time not specified';
+}
+
+export function formatDateRange(sale: GarageSale, fmt = 'EEEE, MMM d, yyyy'): string {
+  if (!sale.startDate) return 'Date TBD';
+  const start = parseISO(sale.startDate);
+  if (!isValid(start)) return 'Date TBD';
+  const startStr = format(start, fmt);
+  if (!sale.endDate || sale.endDate === sale.startDate) return startStr;
+  const end = parseISO(sale.endDate);
+  if (!isValid(end)) return startStr;
+  return `${startStr} – ${format(end, fmt)}`;
 }

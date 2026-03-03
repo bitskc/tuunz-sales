@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { GarageSale, SaleFilters } from '../types';
 import { MapPin, Calendar, Clock, Navigation, Heart } from 'lucide-react';
-import { format, parseISO } from 'date-fns';
-import { isSaleActive, saleMatchesFilters, saleTimeDisplay } from '../utils/sales';
+import { isSaleActive, saleMatchesFilters, saleTimeDisplay, formatDateRange } from '../utils/sales';
 import { setPageSeo } from '../utils/seo';
 import { useIdentity } from '../identity';
 import { useSavedSales } from '../hooks/useSavedSales';
@@ -47,15 +46,6 @@ export default function CardPage() {
 
   const setFilter = (key: keyof SaleFilters, value: string) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
-  };
-
-  const dateDisplay = (sale: GarageSale) => {
-    const start = sale.startDate ? format(parseISO(sale.startDate), 'EEEE, MMM d, yyyy') : 'Date TBD';
-    const end = sale.endDate && sale.endDate !== sale.startDate
-      ? format(parseISO(sale.endDate), 'EEEE, MMM d, yyyy')
-      : null;
-    if (end) return `${start} – ${end}`;
-    return start;
   };
 
   return (
@@ -153,7 +143,7 @@ export default function CardPage() {
                     </div>
                     <div className="flex items-center gap-2 text-sm text-zinc-500">
                       <Calendar className="w-4 h-4 flex-shrink-0" />
-                      <span>{dateDisplay(sale)}</span>
+                      <span>{formatDateRange(sale)}</span>
                     </div>
                     <div className="flex items-center gap-2 text-sm text-zinc-500">
                       <Clock className="w-4 h-4 flex-shrink-0" />

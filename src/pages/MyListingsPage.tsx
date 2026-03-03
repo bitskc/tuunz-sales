@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { GarageSale } from '../types';
 import { ClipboardList, MapPin, Calendar, Clock, Pencil, Trash2, Loader2, AlertCircle } from 'lucide-react';
-import { format, parseISO } from 'date-fns';
-import { isSaleActive, saleTimeDisplay } from '../utils/sales';
+import { isSaleActive, saleTimeDisplay, formatDateRange } from '../utils/sales';
 import { setPageSeo } from '../utils/seo';
 import { useIdentity } from '../identity';
 import EditListingModal from '../components/EditListingModal';
@@ -62,14 +61,6 @@ export default function MyListingsPage() {
   const handleSaveEdit = (updated: GarageSale) => {
     setAllSales((prev) => prev.map((s) => s.id === updated.id ? updated : s));
     setEditTarget(null);
-  };
-
-  const dateDisplay = (sale: GarageSale) => {
-    const start = sale.startDate ? format(parseISO(sale.startDate), 'MMM d, yyyy') : 'Date TBD';
-    const end = sale.endDate && sale.endDate !== sale.startDate
-      ? format(parseISO(sale.endDate), 'MMM d, yyyy')
-      : null;
-    return end ? `${start} – ${end}` : start;
   };
 
   if (!user) {
@@ -146,7 +137,7 @@ export default function MyListingsPage() {
                       </div>
                       <div className="flex items-center gap-2">
                         <Calendar className="w-4 h-4 flex-shrink-0" />
-                        <span>{dateDisplay(sale)}</span>
+                        <span>{formatDateRange(sale, 'MMM d, yyyy')}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Clock className="w-4 h-4 flex-shrink-0" />
