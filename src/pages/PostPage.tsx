@@ -6,6 +6,7 @@ import { useIdentity } from '../identity';
 import { setPageSeo } from '../utils/seo';
 import { resizeImage } from '../utils/resizeImage';
 import { supabase } from '../supabase';
+import { useSavedAddresses } from '../hooks/useSavedAddresses';
 
 interface Suggestion {
   label: string;
@@ -29,19 +30,8 @@ interface DraftSubmission {
   selectedCoords: { lat: number; lng: number } | null;
 }
 
-interface SavedAddress {
-  label: string;
-  lat: number;
-  lng: number;
-}
-
 const DRAFT_KEY = 'tuunz_post_draft_v1';
 const PENDING_SUBMIT_KEY = 'tuunz_post_pending_submit_v1';
-const SAVED_ADDRESSES_KEY_BASE = 'tuunz_saved_addresses';
-
-function savedAddressesKey(userId?: string | null): string {
-  return userId ? `${SAVED_ADDRESSES_KEY_BASE}_${userId}` : `${SAVED_ADDRESSES_KEY_BASE}_v1`;
-}
 
 const TIME_OPTIONS: { value: string; label: string }[] = (() => {
   const opts: { value: string; label: string }[] = [];
@@ -67,7 +57,7 @@ export default function PostPage() {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [selectedCoords, setSelectedCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [query, setQuery] = useState('');
-  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const { addresses: savedAddresses, saveAddress, deleteAddress, isAddressSaved: checkAddressSaved } = useSavedAddresses();
   const [addressFocused, setAddressFocused] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
@@ -123,27 +113,7 @@ export default function PostPage() {
     }
   }, []);
 
-  // Load saved addresses scoped to the current user
-  useEffect(() => {
-    try {
-      const key = savedAddressesKey(user?.id);
-      const savedRaw = localStorage.getItem(key);
-      if (savedRaw) {
-        setSavedAddresses(JSON.parse(savedRaw) as SavedAddress[]);
-      } else {
-        // Migrate any legacy (non-scoped) addresses for this user
-        const legacyRaw = localStorage.getItem('tuunz_saved_addresses_v1');
-        if (legacyRaw && user?.id) {
-          localStorage.setItem(key, legacyRaw);
-          setSavedAddresses(JSON.parse(legacyRaw) as SavedAddress[]);
-        } else if (legacyRaw) {
-          setSavedAddresses(JSON.parse(legacyRaw) as SavedAddress[]);
-        } else {
-          setSavedAddresses([]);
-        }
-      }
-    } catch { setSavedAddresses([]); }
-  }, [user?.id]);
+
 
   useEffect(() => {
     const controller = new AbortController();
@@ -184,21 +154,8 @@ export default function PostPage() {
     saveDraft(next, selectedCoords);
   };
 
-  const saveAddress = (label: string, lat: number, lng: number) => {
-    const existing = savedAddresses.filter((a) => a.label !== label);
-    const updated = [{ label, lat, lng }, ...existing].slice(0, 10);
-    setSavedAddresses(updated);
-    localStorage.setItem(savedAddressesKey(user?.id), JSON.stringify(updated));
-  };
-
-  const deleteAddress = (label: string) => {
-    const updated = savedAddresses.filter((a) => a.label !== label);
-    setSavedAddresses(updated);
-    localStorage.setItem(savedAddressesKey(user?.id), JSON.stringify(updated));
-  };
-
   const isAddressSaved = selectedCoords && formData.address
-    ? savedAddresses.some((a) => a.label === formData.address)
+    ? checkAddressSaved(formData.address)
     : false;
 
   const todayStr = format(new Date(), 'yyyy-MM-dd');
