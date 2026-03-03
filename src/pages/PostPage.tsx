@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, Calendar, Clock, AlignLeft, Type, Loader2, ArrowRight, ImagePlus, X } from 'lucide-react';
+import { MapPin, Calendar, Clock, AlignLeft, Type, Loader2, ArrowRight, ImagePlus, X, Star, Trash2 } from 'lucide-react';
 import { nextSaturday, nextSunday, addWeeks, format, isSaturday } from 'date-fns';
 import { useIdentity } from '../identity';
 import { setPageSeo } from '../utils/seo';
@@ -37,7 +37,11 @@ interface SavedAddress {
 
 const DRAFT_KEY = 'tuunz_post_draft_v1';
 const PENDING_SUBMIT_KEY = 'tuunz_post_pending_submit_v1';
-const SAVED_ADDRESSES_KEY = 'tuunz_saved_addresses_v1';
+const SAVED_ADDRESSES_KEY_BASE = 'tuunz_saved_addresses';
+
+function savedAddressesKey(userId?: string | null): string {
+  return userId ? `${SAVED_ADDRESSES_KEY_BASE}_${userId}` : `${SAVED_ADDRESSES_KEY_BASE}_v1`;
+}
 
 const TIME_OPTIONS: { value: string; label: string }[] = (() => {
   const opts: { value: string; label: string }[] = [];
@@ -99,10 +103,7 @@ export default function PostPage() {
       '/post'
     );
 
-    try {
-      const savedRaw = localStorage.getItem(SAVED_ADDRESSES_KEY);
-      if (savedRaw) setSavedAddresses(JSON.parse(savedRaw) as SavedAddress[]);
-    } catch { /* ignore */ }
+    // Saved addresses loaded in a separate effect that depends on user
 
     const raw = localStorage.getItem(DRAFT_KEY);
     if (!raw) return;
@@ -121,6 +122,28 @@ export default function PostPage() {
       localStorage.removeItem(DRAFT_KEY);
     }
   }, []);
+
+  // Load saved addresses scoped to the current user
+  useEffect(() => {
+    try {
+      const key = savedAddressesKey(user?.id);
+      const savedRaw = localStorage.getItem(key);
+      if (savedRaw) {
+        setSavedAddresses(JSON.parse(savedRaw) as SavedAddress[]);
+      } else {
+        // Migrate any legacy (non-scoped) addresses for this user
+        const legacyRaw = localStorage.getItem('tuunz_saved_addresses_v1');
+        if (legacyRaw && user?.id) {
+          localStorage.setItem(key, legacyRaw);
+          setSavedAddresses(JSON.parse(legacyRaw) as SavedAddress[]);
+        } else if (legacyRaw) {
+          setSavedAddresses(JSON.parse(legacyRaw) as SavedAddress[]);
+        } else {
+          setSavedAddresses([]);
+        }
+      }
+    } catch { setSavedAddresses([]); }
+  }, [user?.id]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -163,10 +186,20 @@ export default function PostPage() {
 
   const saveAddress = (label: string, lat: number, lng: number) => {
     const existing = savedAddresses.filter((a) => a.label !== label);
-    const updated = [{ label, lat, lng }, ...existing].slice(0, 5);
+    const updated = [{ label, lat, lng }, ...existing].slice(0, 10);
     setSavedAddresses(updated);
-    localStorage.setItem(SAVED_ADDRESSES_KEY, JSON.stringify(updated));
+    localStorage.setItem(savedAddressesKey(user?.id), JSON.stringify(updated));
   };
+
+  const deleteAddress = (label: string) => {
+    const updated = savedAddresses.filter((a) => a.label !== label);
+    setSavedAddresses(updated);
+    localStorage.setItem(savedAddressesKey(user?.id), JSON.stringify(updated));
+  };
+
+  const isAddressSaved = selectedCoords && formData.address
+    ? savedAddresses.some((a) => a.label === formData.address)
+    : false;
 
   const todayStr = format(new Date(), 'yyyy-MM-dd');
 
@@ -199,7 +232,7 @@ export default function PostPage() {
 
   const quickDates = getQuickDates();
 
-  const showSavedAddresses = addressFocused && formData.address.length < 3 && savedAddresses.length > 0 && suggestions.length === 0;
+  const showSavedDropdown = addressFocused && formData.address.length < 3 && savedAddresses.length > 0 && suggestions.length === 0;
 
   const submitSale = async (draft: DraftSubmission, filesToUpload: File[] = []) => {
     let lat = draft.selectedCoords?.lat;
@@ -510,6 +543,57 @@ export default function PostPage() {
                 <label htmlFor="address" className="block text-sm font-medium text-zinc-700 mb-1">
                   Full Address
                 </label>
+
+                {/* Saved addresses — always visible as chips when available */}
+                {savedAddresses.length > 0 && (
+                  <div className="mb-2">
+                    <div className="text-xs font-medium text-zinc-500 mb-1.5">Saved addresses</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {savedAddresses.map((a) => (
+                        <div
+                          key={a.label}
+                          className={`group inline-flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-full text-xs border transition-colors cursor-pointer ${
+                            formData.address === a.label
+                              ? 'bg-zinc-900 text-white border-zinc-900'
+                              : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:bg-zinc-100'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            className="truncate max-w-[220px]"
+                            onClick={() => {
+                              const next = { ...formData, address: a.label };
+                              setFormData(next);
+                              setQuery(a.label);
+                              setSelectedCoords({ lat: a.lat, lng: a.lng });
+                              saveDraft(next, { lat: a.lat, lng: a.lng });
+                              setSuggestions([]);
+                            }}
+                          >
+                            <MapPin className="w-3 h-3 inline mr-1" />
+                            {a.label}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              deleteAddress(a.label);
+                            }}
+                            className={`ml-0.5 rounded-full p-0.5 transition-colors ${
+                              formData.address === a.label
+                                ? 'hover:bg-white/20 text-white/70 hover:text-white'
+                                : 'hover:bg-zinc-200 text-zinc-400 hover:text-zinc-600'
+                            }`}
+                            title="Remove saved address"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <MapPin className="h-5 w-5 text-zinc-400" />
@@ -528,16 +612,45 @@ export default function PostPage() {
                     }}
                     onFocus={() => setAddressFocused(true)}
                     onBlur={() => setTimeout(() => setAddressFocused(false), 200)}
-                    className="pl-10 block w-full border border-zinc-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm"
+                    className={`pl-10 block w-full border border-zinc-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm ${
+                      selectedCoords ? 'pr-10' : ''
+                    }`}
                     placeholder="123 Main St, Anytown, CA 12345"
                   />
+                  {/* Save / unsave star button — appears after selecting an address */}
+                  {selectedCoords && formData.address && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isAddressSaved) {
+                          deleteAddress(formData.address);
+                        } else {
+                          saveAddress(formData.address, selectedCoords.lat, selectedCoords.lng);
+                        }
+                      }}
+                      className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                      title={isAddressSaved ? 'Remove from saved addresses' : 'Save this address for future use'}
+                    >
+                      <Star
+                        className={`h-5 w-5 transition-colors ${
+                          isAddressSaved
+                            ? 'text-amber-500 fill-amber-500'
+                            : 'text-zinc-300 hover:text-amber-400'
+                        }`}
+                      />
+                    </button>
+                  )}
                 </div>
                 <p className="mt-1 text-xs text-zinc-500">
-                  Please provide a complete address so we can map it accurately.
+                  {selectedCoords && formData.address
+                    ? isAddressSaved
+                      ? '★ Address saved — click the star to remove it.'
+                      : 'Click the ☆ to save this address for next time.'
+                    : 'Please provide a complete address so we can map it accurately.'}
                 </p>
-                {showSavedAddresses && (
+                {showSavedDropdown && (
                   <div className="mt-2 border border-zinc-200 rounded-lg bg-white shadow-sm divide-y divide-zinc-100">
-                    <div className="px-3 py-1.5 text-xs font-medium text-zinc-500">Previously used</div>
+                    <div className="px-3 py-1.5 text-xs font-medium text-zinc-500">Saved addresses</div>
                     {savedAddresses.map((a) => (
                       <button
                         key={a.label}
@@ -552,6 +665,7 @@ export default function PostPage() {
                           setSuggestions([]);
                         }}
                       >
+                        <MapPin className="w-3 h-3 inline mr-1 text-zinc-400" />
                         {a.label}
                       </button>
                     ))}
