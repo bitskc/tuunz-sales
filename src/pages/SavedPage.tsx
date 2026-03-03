@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { GarageSale } from '../types';
-import { MapPin, Calendar, Clock, Navigation, Bookmark, Heart } from 'lucide-react';
+import { MapPin, Calendar, Clock, Navigation, Bookmark, Heart, Share2, Check } from 'lucide-react';
 import { saleTimeDisplay, formatDateRange } from '../utils/sales';
 import { setPageSeo } from '../utils/seo';
 import { useIdentity } from '../identity';
 import { useSavedSales } from '../hooks/useSavedSales';
 import SaleDetailModal from '../components/SaleDetailModal';
+import { shareCollection } from './CollectionPage';
 
 export default function SavedPage() {
   const [sales, setSales] = useState<GarageSale[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedSale, setSelectedSale] = useState<GarageSale | null>(null);
+  const [copied, setCopied] = useState(false);
   const { user, login } = useIdentity();
   const { savedIds, toggleSave, isSaved } = useSavedSales();
 
@@ -64,9 +66,25 @@ export default function SavedPage() {
             <Bookmark className="w-5 h-5 text-zinc-500" />
             Saved Sales
           </h1>
-          <p className="text-sm text-zinc-600">
-            Your saved garage sales to visit. Tap the heart icon on any sale to add or remove it.
-          </p>
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-sm text-zinc-600">
+              Your saved garage sales to visit. Tap the heart icon on any sale to add or remove it.
+            </p>
+            {savedSales.length > 0 && (
+              <button
+                type="button"
+                onClick={async () => {
+                  await shareCollection(savedSales.map((s) => s.id), savedSales.length);
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2000);
+                }}
+                className="flex-shrink-0 inline-flex items-center gap-2 px-4 py-2 bg-white border border-zinc-300 rounded-lg text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
+              >
+                {copied ? <Check className="w-4 h-4 text-green-600" /> : <Share2 className="w-4 h-4" />}
+                {copied ? 'Copied!' : 'Share All'}
+              </button>
+            )}
+          </div>
         </div>
 
         {loading ? (

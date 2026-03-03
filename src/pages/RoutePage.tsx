@@ -3,10 +3,11 @@ import { MapContainer, TileLayer, Marker, Polyline, useMap, useMapEvents } from 
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { GarageSale } from '../types';
-import { Route as RouteIcon, GripVertical, X, ExternalLink, MapPin } from 'lucide-react';
+import { Route as RouteIcon, GripVertical, X, ExternalLink, MapPin, Share2, Check } from 'lucide-react';
 import { setPageSeo } from '../utils/seo';
 import { useIdentity } from '../identity';
 import { useSavedSales } from '../hooks/useSavedSales';
+import { shareCollection } from './CollectionPage';
 import {
   DndContext,
   DragEndEvent,
@@ -120,6 +121,7 @@ export default function RoutePage() {
   const [loading, setLoading] = useState(true);
   const [stops, setStops] = useState<GarageSale[]>([]);
   const [stopsInitialized, setStopsInitialized] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -277,6 +279,18 @@ export default function RoutePage() {
               <ExternalLink className="w-4 h-4" />
               Open Route in Google Maps
             </a>
+            <button
+              type="button"
+              onClick={async () => {
+                await shareCollection(stops.map((s) => s.id), stops.length);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+              }}
+              className="flex items-center justify-center gap-2 w-full bg-white text-zinc-700 border border-zinc-300 py-2.5 px-4 rounded-lg text-sm font-medium hover:bg-zinc-50 transition-colors mt-2"
+            >
+              {copied ? <Check className="w-4 h-4 text-green-600" /> : <Share2 className="w-4 h-4" />}
+              {copied ? 'Link Copied!' : 'Share Route'}
+            </button>
             <p className="text-xs text-zinc-400 text-center mt-2">
               {stops.length} stop{stops.length !== 1 ? 's' : ''}
             </p>
