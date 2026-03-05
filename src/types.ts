@@ -16,6 +16,7 @@ export interface GarageSale {
   userId?: string;
   liveStatus?: LiveStatus;
   approved?: string;
+  approvalNotes?: string;
 }
 
 export interface SaleFilters {

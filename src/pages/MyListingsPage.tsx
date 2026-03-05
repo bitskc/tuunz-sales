@@ -170,13 +170,20 @@ export default function MyListingsPage() {
                         )}
                       </h3>
                       <span className={`flex-shrink-0 text-xs font-medium px-2 py-0.5 rounded-full ${
-                        sale.approved !== 'y'
+                        sale.approved === 'n'
+                          ? 'bg-red-100 text-red-700'
+                          : sale.approved !== 'y'
                           ? 'bg-amber-100 text-amber-700'
                           : active ? 'bg-green-100 text-green-700' : 'bg-zinc-100 text-zinc-500'
                       }`}>
-                        {sale.approved !== 'y' ? 'Pending Approval' : active ? 'Active' : 'Expired'}
+                        {sale.approved === 'n' ? 'Listing Denied' : sale.approved !== 'y' ? 'Pending Approval' : active ? 'Active' : 'Expired'}
                       </span>
                     </div>
+                    {sale.approved === 'n' && sale.approvalNotes && (
+                      <div className="mb-3 bg-red-50 border border-red-200 rounded-md px-3 py-2 text-xs text-red-700">
+                        <span className="font-semibold">Reason: </span>{sale.approvalNotes}
+                      </div>
+                    )}
                     <p className="text-zinc-600 text-sm mb-3 line-clamp-2">{sale.description}</p>
                     <div className="space-y-1.5 text-sm text-zinc-500">
                       <div className="flex items-start gap-2">

@@ -21,6 +21,7 @@ export interface GarageSale {
   userId?: string;
   liveStatus?: string;
   approved?: string;
+  approvalNotes?: string;
 }
 
 const EXPECTED_HEADERS = ['id', 'title', 'description', 'address', 'lat', 'lng', 'startDate', 'endDate', 'startTime', 'endTime', 'createdAt', 'images', 'userId', 'liveStatus', 'approved'];
@@ -156,6 +157,7 @@ function rowToSale(row: any): GarageSale {
     userId: row.get('userId') || undefined,
     liveStatus: row.get('liveStatus') || undefined,
     approved: row.get('approved') || undefined,
+    approvalNotes: row.get('approvalNotes') || undefined,
   };
 }
 
@@ -166,7 +168,10 @@ async function getSales(): Promise<GarageSale[]> {
   try {
     const sheet = sheetDoc.sheetsByIndex[0];
     const rows = await sheet.getRows();
-    return rows.filter((row) => row.get('approved') === 'y').map(rowToSale);
+    return rows.filter((row) => row.get('approved') === 'y').map((row) => {
+      const { approvalNotes: _approvalNotes, ...publicSale } = rowToSale(row);
+      return publicSale;
+    });
   } catch (error) {
     console.error('Error fetching sales:', error);
     return createMockSales();
@@ -310,7 +315,7 @@ async function saveSale(sale: GarageSale, sheetDoc: Awaited<ReturnType<typeof in
   const sheet = sheetDoc.sheetsByIndex[0];
   await sheet.addRow(
     { ...sale, images: JSON.stringify(sale.images ?? []) } as any,
-    { insert: true, raw: true } as any
+    { raw: true } as any
   );
 }
 
