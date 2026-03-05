@@ -302,8 +302,7 @@ async function sendAdminNotification(submitterEmail: string, sale: GarageSale, c
   }
 }
 
-async function saveSale(sale: GarageSale) {
-  const sheetDoc = await initGoogleSheets();
+async function saveSale(sale: GarageSale, sheetDoc: Awaited<ReturnType<typeof initGoogleSheets>>) {
   if (!sheetDoc) {
     throw new Error('Google Sheets is not configured. Cannot save listing.');
   }
@@ -376,13 +375,14 @@ const handler: Handler = async (event) => {
         return { statusCode: 400, body: 'Invalid endDate' };
       }
 
-      // Per-user rate limit check
+      // Per-user rate limit check (sheet initialised once and reused for saveSale)
       const sheetDoc = await initGoogleSheets();
-      if (sheetDoc) {
-        const limited = await isRateLimited(sheetDoc.sheetsByIndex[0], user.id);
-        if (limited) {
-          return { statusCode: 429, body: 'You have submitted too many listings today. Please try again tomorrow.' };
-        }
+      if (!sheetDoc) {
+        return { statusCode: 503, body: 'Sheet unavailable' };
+      }
+      const limited = await isRateLimited(sheetDoc.sheetsByIndex[0], user.id);
+      if (limited) {
+        return { statusCode: 429, body: 'You have submitted too many listings today. Please try again tomorrow.' };
       }
 
       const newSale: GarageSale = {
@@ -402,7 +402,7 @@ const handler: Handler = async (event) => {
         liveStatus: undefined,
       };
 
-      await saveSale(newSale);
+      await saveSale(newSale, sheetDoc);
       if (user.email) {
         sendConfirmationEmail(user.email, newSale).catch(() => {});
         sendAdminNotification(user.email, newSale, clientIp).catch(() => {});

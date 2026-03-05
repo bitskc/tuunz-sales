@@ -71,6 +71,7 @@ export default function PostPage() {
   const previewsRef = useRef<string[]>([]);
   const autoSubmitStartedRef = useRef(false);
   const hadDateBeforeRef = useRef(false);
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Keep ref in sync so unmount cleanup always has the latest URLs
   previewsRef.current = previews;
@@ -127,6 +128,11 @@ export default function PostPage() {
   // Cleanup preview object URLs on unmount
   useEffect(() => {
     return () => { previewsRef.current.forEach((url) => URL.revokeObjectURL(url)); };
+  }, []);
+
+  // Cleanup redirect timer on unmount
+  useEffect(() => {
+    return () => { if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current); };
   }, []);
 
   useEffect(() => {
@@ -333,8 +339,7 @@ export default function PostPage() {
       }
       clearDraft();
       setSubmitted(true);
-      const timer = setTimeout(() => navigate('/table'), 4000);
-      return () => clearTimeout(timer);
+      redirectTimerRef.current = setTimeout(() => navigate('/table'), 4000);
     } catch (err: any) {
       console.error(err);
       setError(err.message || 'An unexpected error occurred.');
@@ -513,9 +518,16 @@ export default function PostPage() {
                   className="hidden"
                   onChange={(e) => {
                     const files = Array.from(e.target.files ?? []);
-                    const toAdd = files.slice(0, 4 - selectedFiles.length);
-                    setSelectedFiles((prev) => [...prev, ...toAdd]);
-                    setPreviews((prev) => [...prev, ...toAdd.map((f) => URL.createObjectURL(f))]);
+                    setSelectedFiles((prev) => {
+                      const remaining = 4 - prev.length;
+                      if (remaining <= 0) return prev;
+                      const nextAdd = files.slice(0, remaining);
+                      setPreviews((prevPreviews) => [
+                        ...prevPreviews,
+                        ...nextAdd.map((f) => URL.createObjectURL(f as File)),
+                      ]);
+                      return [...prev, ...nextAdd as File[]];
+                    });
                     e.target.value = '';
                   }}
                 />
