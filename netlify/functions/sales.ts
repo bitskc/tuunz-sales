@@ -315,7 +315,7 @@ async function saveSale(sale: GarageSale, sheetDoc: Awaited<ReturnType<typeof in
   const sheet = sheetDoc.sheetsByIndex[0];
   await sheet.addRow(
     { ...sale, images: JSON.stringify(sale.images ?? []) } as any,
-    { insert: true, raw: true } as any
+    { raw: true } as any
   );
 }
 
