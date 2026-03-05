@@ -119,6 +119,7 @@ export default function RoutePage() {
   const { savedIds } = useSavedSales();
   const [allSales, setAllSales] = useState<GarageSale[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
   const [stops, setStops] = useState<GarageSale[]>([]);
   const [stopsInitialized, setStopsInitialized] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -140,7 +141,11 @@ export default function RoutePage() {
         setAllSales(data);
         setLoading(false);
       })
-      .catch(() => setLoading(false));
+      .catch((err) => {
+        console.error('Failed to fetch sales', err);
+        setFetchError('Failed to load sales. Please try again.');
+        setLoading(false);
+      });
   }, [user]);
 
   const savedSales = useMemo(
@@ -213,6 +218,17 @@ export default function RoutePage() {
     return (
       <div className="flex-1 flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-900"></div>
+      </div>
+    );
+  }
+
+  if (fetchError) {
+    return (
+      <div className="flex-1 bg-zinc-50 py-8">
+        <div className="max-w-5xl mx-auto px-4 text-center py-16">
+          <p className="text-red-600 text-sm mb-3">{fetchError}</p>
+          <button onClick={() => window.location.reload()} className="text-sm text-zinc-600 underline">Try Again</button>
+        </div>
       </div>
     );
   }

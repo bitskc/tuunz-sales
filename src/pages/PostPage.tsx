@@ -62,9 +62,14 @@ export default function PostPage() {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const previewsRef = useRef<string[]>([]);
   const autoSubmitStartedRef = useRef(false);
   const hadDateBeforeRef = useRef(false);
+
+  // Keep ref in sync so unmount cleanup always has the latest URLs
+  previewsRef.current = previews;
 
   const [formData, setFormData] = useState<FormDataState>({
     title: '',
@@ -115,20 +120,28 @@ export default function PostPage() {
 
 
 
+  // Cleanup preview object URLs on unmount
+  useEffect(() => {
+    return () => { previewsRef.current.forEach((url) => URL.revokeObjectURL(url)); };
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
     const timeout = setTimeout(() => {
       if (query.length < 3) {
         setSuggestions([]);
+        setSuggestionsLoading(false);
         return;
       }
+      setSuggestionsLoading(true);
       fetch(`/.netlify/functions/geocode?q=${encodeURIComponent(query)}`, { signal: controller.signal })
         .then((res) => {
           if (!res.ok) throw new Error('Failed to load suggestions');
           return res.json();
         })
         .then((data: Suggestion[]) => setSuggestions(data))
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => setSuggestionsLoading(false));
     }, 250);
     return () => {
       clearTimeout(timeout);
@@ -626,6 +639,11 @@ export default function PostPage() {
                         {a.label}
                       </button>
                     ))}
+                  </div>
+                )}
+                {suggestionsLoading && query.length >= 3 && suggestions.length === 0 && (
+                  <div className="mt-2 border border-zinc-200 rounded-lg bg-white shadow-sm px-3 py-2 text-sm text-zinc-400">
+                    Searching...
                   </div>
                 )}
                 {suggestions.length > 0 && (

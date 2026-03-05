@@ -5,6 +5,7 @@ import { supabase } from '../supabase';
 export function useSavedSales() {
   const { user } = useIdentity();
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) {
@@ -37,6 +38,7 @@ export function useSavedSales() {
         return next;
       });
 
+      setSaveError(null);
       if (isSavedNow) {
         const { error } = await supabase
           .from('saved_sales')
@@ -45,6 +47,7 @@ export function useSavedSales() {
         if (error) {
           console.error('Failed to remove saved sale', error);
           setSavedIds((prev) => { const next = new Set(prev); next.add(saleId); return next; });
+          setSaveError('Failed to remove saved sale. Please try again.');
         }
       } else {
         const { error } = await supabase
@@ -53,6 +56,7 @@ export function useSavedSales() {
         if (error) {
           console.error('Failed to save sale', error);
           setSavedIds((prev) => { const next = new Set(prev); next.delete(saleId); return next; });
+          setSaveError('Failed to save. Please try again.');
         }
       }
     },
@@ -61,5 +65,5 @@ export function useSavedSales() {
 
   const isSaved = useCallback((saleId: string) => savedIds.has(saleId), [savedIds]);
 
-  return { savedIds, toggleSave, isSaved };
+  return { savedIds, toggleSave, isSaved, saveError };
 }

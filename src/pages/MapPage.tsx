@@ -44,6 +44,7 @@ function MapClickHandler() {
 export default function MapPage() {
   const [sales, setSales] = useState<GarageSale[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
   const [filters, setFilters] = useState<SaleFilters>({ search: '', city: '', zip: '' });
   const [selectedSale, setSelectedSale] = useState<GarageSale | null>(null);
 
@@ -64,6 +65,7 @@ export default function MapPage() {
       })
       .catch((err) => {
         console.error('Failed to fetch sales', err);
+        setFetchError('Failed to load sales. Please try again.');
         setLoading(false);
       });
   }, []);
@@ -136,11 +138,21 @@ export default function MapPage() {
         <div className="flex-1 flex items-center justify-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-900"></div>
         </div>
+      ) : fetchError ? (
+        <div className="flex-1 flex items-center justify-center p-8">
+          <div className="text-center">
+            <p className="text-red-600 text-sm mb-3">{fetchError}</p>
+            <button onClick={() => window.location.reload()} className="text-sm text-zinc-600 underline">Try Again</button>
+          </div>
+        </div>
       ) : (
         <div className="flex-1 relative">
+          {(() => {
+            const firstValid = filteredSales.find((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng));
+            return (
           <MapContainer
-            center={filteredSales.length > 0 ? [filteredSales[0].lat, filteredSales[0].lng] : center}
-            zoom={filteredSales.length > 0 ? 12 : zoom}
+            center={firstValid ? [firstValid.lat, firstValid.lng] : center}
+            zoom={firstValid ? 12 : zoom}
             scrollWheelZoom={true}
             style={{ position: 'absolute', inset: 0 }}
             className="z-0"
@@ -150,7 +162,7 @@ export default function MapPage() {
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
-            {filteredSales.map((sale) => (
+            {filteredSales.filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng)).map((sale) => (
               <Marker key={sale.id} position={[sale.lat, sale.lng]} icon={getMarkerIcon(sale)}>
                 <Popup className="custom-popup">
                   <div className="p-1">
@@ -194,6 +206,8 @@ export default function MapPage() {
               </Marker>
             ))}
           </MapContainer>
+            );
+          })()}
         </div>
       )}
       {selectedSale && (

@@ -12,6 +12,7 @@ import { getStatusBadge } from '../utils/liveStatus';
 export default function CardPage() {
   const [sales, setSales] = useState<GarageSale[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
   const [filters, setFilters] = useState<SaleFilters>({ search: '', city: '', zip: '' });
   const [selectedSale, setSelectedSale] = useState<GarageSale | null>(null);
   const { user, login } = useIdentity();
@@ -34,6 +35,7 @@ export default function CardPage() {
       })
       .catch((err) => {
         console.error('Failed to fetch sales', err);
+        setFetchError('Failed to load sales. Please try again.');
         setLoading(false);
       });
   }, []);
@@ -104,6 +106,11 @@ export default function CardPage() {
         {loading ? (
           <div className="flex justify-center py-12">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-900"></div>
+          </div>
+        ) : fetchError ? (
+          <div className="text-center py-12 bg-white rounded-xl border border-red-200">
+            <p className="text-red-600 text-sm mb-3">{fetchError}</p>
+            <button onClick={() => window.location.reload()} className="text-sm text-zinc-600 underline">Try Again</button>
           </div>
         ) : filteredSales.length === 0 ? (
           <div className="text-center py-12 bg-white rounded-xl border border-zinc-200">

@@ -61,7 +61,11 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
     await supabase.auth.signOut();
   };
 
-  const getToken = async (_forceRefresh?: boolean): Promise<string | null> => {
+  const getToken = async (forceRefresh?: boolean): Promise<string | null> => {
+    if (forceRefresh) {
+      const { data } = await supabase.auth.refreshSession();
+      return data.session?.access_token ?? null;
+    }
     const { data } = await supabase.auth.getSession();
     return data.session?.access_token ?? null;
   };

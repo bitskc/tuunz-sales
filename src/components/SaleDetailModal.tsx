@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { GarageSale } from '../types';
 import { X, MapPin, Calendar, Clock, Navigation, Heart, Share2, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { saleTimeDisplay, formatDateRange } from '../utils/sales';
@@ -21,6 +21,17 @@ export default function SaleDetailModal({ sale, onClose }: Props) {
 
   const saved = isSaved(sale.id);
 
+  // Escape key closes modal; body scroll lock
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', handler);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', handler);
+      document.body.style.overflow = '';
+    };
+  }, [onClose]);
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4"
@@ -40,6 +51,7 @@ export default function SaleDetailModal({ sale, onClose }: Props) {
               <>
                 <button
                   type="button"
+                  aria-label="Previous photo"
                   onClick={() => setPhotoIndex((i) => (i - 1 + photos.length) % photos.length)}
                   className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 text-white rounded-full p-1.5 hover:bg-black/70"
                 >
@@ -47,6 +59,7 @@ export default function SaleDetailModal({ sale, onClose }: Props) {
                 </button>
                 <button
                   type="button"
+                  aria-label="Next photo"
                   onClick={() => setPhotoIndex((i) => (i + 1) % photos.length)}
                   className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 text-white rounded-full p-1.5 hover:bg-black/70"
                 >

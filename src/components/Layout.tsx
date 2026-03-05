@@ -5,6 +5,7 @@ import {
   LogIn, LogOut, ClipboardList, Route as RouteIcon, MoreHorizontal, X,
 } from 'lucide-react';
 import { useIdentity } from '../identity';
+import { ErrorBoundary } from './ErrorBoundary';
 
 /* ── shared link style helper ── */
 function navCls(isActive: boolean) {
@@ -142,7 +143,9 @@ export default function Layout() {
 
       {/* ────────────────── Main content ────────────────── */}
       <main className="flex-1 flex flex-col pb-16 sm:pb-0">
-        <Outlet />
+        <ErrorBoundary>
+          <Outlet />
+        </ErrorBoundary>
       </main>
 
       {/* ────────────────── Mobile bottom nav ────────────────── */}

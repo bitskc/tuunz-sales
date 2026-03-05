@@ -11,6 +11,7 @@ export default function MyListingsPage() {
   const { user, login, getToken } = useIdentity();
   const [allSales, setAllSales] = useState<GarageSale[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
   const [editTarget, setEditTarget] = useState<GarageSale | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<GarageSale | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -29,7 +30,11 @@ export default function MyListingsPage() {
         setAllSales(data);
         setLoading(false);
       })
-      .catch(() => setLoading(false));
+      .catch((err) => {
+        console.error('Failed to fetch sales', err);
+        setFetchError('Failed to load your listings. Please try again.');
+        setLoading(false);
+      });
   }, [user]);
 
   const myListings = useMemo(
@@ -118,6 +123,11 @@ export default function MyListingsPage() {
         {loading ? (
           <div className="flex justify-center py-12">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-900"></div>
+          </div>
+        ) : fetchError ? (
+          <div className="text-center py-12 bg-white rounded-xl border border-red-200">
+            <p className="text-red-600 text-sm mb-3">{fetchError}</p>
+            <button onClick={() => window.location.reload()} className="text-sm text-zinc-600 underline">Try Again</button>
           </div>
         ) : myListings.length === 0 ? (
           <div className="text-center py-12 bg-white rounded-xl border border-zinc-200">

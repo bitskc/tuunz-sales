@@ -74,6 +74,17 @@ export default function EditListingModal({ sale, onClose, onSave }: Props) {
     return () => { newPreviews.forEach((url) => URL.revokeObjectURL(url)); };
   }, [newPreviews]);
 
+  // Escape key + body scroll lock
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape' && !saving) onClose(); };
+    document.addEventListener('keydown', handler);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', handler);
+      document.body.style.overflow = '';
+    };
+  }, [onClose, saving]);
+
   const handleAddressChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setAddress(val);
