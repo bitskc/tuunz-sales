@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { MapPin, Calendar, Clock, AlignLeft, Type, Loader2, ArrowRight, ImagePlus, X, Star, CheckCircle2 } from 'lucide-react';
 import { nextSaturday, nextSunday, addWeeks, format, isSaturday } from 'date-fns';
 import { useIdentity } from '../identity';
@@ -315,6 +315,11 @@ export default function PostPage() {
     const draft: DraftSubmission = { formData, selectedCoords };
     saveDraft(formData, selectedCoords);
 
+    if (formData.endDate && formData.startDate && formData.endDate < formData.startDate) {
+      setError('End date cannot be before start date.');
+      return;
+    }
+
     if (!authReady) {
       setError('Login is still loading. Try again in a moment.');
       return;
@@ -393,12 +398,12 @@ export default function PostPage() {
           <h2 className="text-2xl font-bold text-zinc-900 mb-2">Sale Submitted!</h2>
           <p className="text-zinc-600 mb-2">Your listing is under review. Once approved, it will appear in the listings.</p>
           <p className="text-zinc-500 text-sm mb-4">Check your email for a confirmation. Redirecting you to listings shortly...</p>
-          <a
-            href="/table"
+          <Link
+            to="/table"
             className="inline-block bg-zinc-900 text-white px-5 py-2 rounded-md text-sm font-medium hover:bg-zinc-800 transition-colors"
           >
             View Listings Now
-          </a>
+          </Link>
         </div>
       </div>
     );

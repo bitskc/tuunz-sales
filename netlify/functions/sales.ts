@@ -461,6 +461,7 @@ const handler: Handler = async (event) => {
         startTime: startTime || '',
         endTime: endTime || '',
         images: JSON.stringify(Array.isArray(images) ? images : []),
+        approved: '',
       });
       await row.save({ raw: true } as any);
 
