@@ -168,7 +168,10 @@ async function getSales(): Promise<GarageSale[]> {
   try {
     const sheet = sheetDoc.sheetsByIndex[0];
     const rows = await sheet.getRows();
-    return rows.filter((row) => row.get('approved') === 'y').map(rowToSale);
+    return rows.filter((row) => row.get('approved') === 'y').map((row) => {
+      const { approvalNotes: _approvalNotes, ...publicSale } = rowToSale(row);
+      return publicSale;
+    });
   } catch (error) {
     console.error('Error fetching sales:', error);
     return createMockSales();
