@@ -33,7 +33,7 @@ export default function TablePage() {
   useEffect(() => {
     fetch('/.netlify/functions/sales')
       .then((res) => {
-        if (!res.ok) throw new Error(`Failed to load sales (${res.status})`);
+        if (!res.ok) throw new Error(`/.netlify/functions/sales: ${res.status} ${res.statusText}`);
         return res.json();
       })
       .then((data) => {

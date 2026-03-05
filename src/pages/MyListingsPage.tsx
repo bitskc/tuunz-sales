@@ -31,7 +31,7 @@ export default function MyListingsPage() {
         headers: { Authorization: `Bearer ${token}` },
       })
         .then((res) => {
-          if (!res.ok) throw new Error(`Failed to load listings (${res.status})`);
+          if (!res.ok) throw new Error(`/.netlify/functions/sales?mine=true: ${res.status} ${res.statusText}`);
           return res.json();
         })
         .then((data: GarageSale[]) => {

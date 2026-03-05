@@ -71,10 +71,15 @@ export default function EditListingModal({ sale, onClose, onSave }: Props) {
     return () => { clearTimeout(timeout); controller.abort(); };
   }, [query]);
 
-  // Keep ref in sync so unmount cleanup always has the latest URLs
-  newPreviewsRef.current = newPreviews;
+  // Revoke URLs for previews removed during the modal's lifetime, and keep ref in sync
+  useEffect(() => {
+    const previous = newPreviewsRef.current;
+    const removedUrls = previous.filter((url) => !newPreviews.includes(url));
+    removedUrls.forEach((url) => URL.revokeObjectURL(url));
+    newPreviewsRef.current = newPreviews;
+  }, [newPreviews]);
 
-  // Revoke all new preview object URLs on unmount only
+  // Revoke any remaining new preview object URLs on unmount
   useEffect(() => {
     return () => { newPreviewsRef.current.forEach((url) => URL.revokeObjectURL(url)); };
   }, []);
@@ -124,7 +129,6 @@ export default function EditListingModal({ sale, onClose, onSave }: Props) {
   };
 
   const handleRemoveNew = (index: number) => {
-    URL.revokeObjectURL(newPreviews[index]);
     setNewFiles((prev) => prev.filter((_, i) => i !== index));
     setNewPreviews((prev) => prev.filter((_, i) => i !== index));
   };
