@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { MapPin, Calendar, Clock, AlignLeft, Type, Loader2, ArrowRight, ImagePlus, X, Star, Trash2 } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { MapPin, Calendar, Clock, AlignLeft, Type, Loader2, ArrowRight, ImagePlus, X, Star, CheckCircle2 } from 'lucide-react';
 import { nextSaturday, nextSunday, addWeeks, format, isSaturday } from 'date-fns';
 import { useIdentity } from '../identity';
 import { setPageSeo } from '../utils/seo';
@@ -50,10 +50,14 @@ const TIME_OPTIONS: { value: string; label: string }[] = (() => {
 
 export default function PostPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const prefillEmail = searchParams.get('email') ?? '';
   const { user, login, getToken, authReady, authEnabled, authError } = useIdentity();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+  const [authorized, setAuthorized] = useState(false);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [selectedCoords, setSelectedCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [query, setQuery] = useState('');
@@ -67,6 +71,7 @@ export default function PostPage() {
   const previewsRef = useRef<string[]>([]);
   const autoSubmitStartedRef = useRef(false);
   const hadDateBeforeRef = useRef(false);
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Keep ref in sync so unmount cleanup always has the latest URLs
   previewsRef.current = previews;
@@ -125,6 +130,11 @@ export default function PostPage() {
     return () => { previewsRef.current.forEach((url) => URL.revokeObjectURL(url)); };
   }, []);
 
+  // Cleanup redirect timer on unmount
+  useEffect(() => {
+    return () => { if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current); };
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
     const timeout = setTimeout(() => {
@@ -149,8 +159,14 @@ export default function PostPage() {
     };
   }, [query]);
 
+  const wordCount = formData.description.trim() === '' ? 0 : formData.description.trim().split(/\s+/).length;
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
+    if (name === 'description') {
+      const words = value.trim() === '' ? [] : value.trim().split(/\s+/);
+      if (words.length > 100) return;
+    }
     let next = { ...formData, [name]: value };
 
     if (name === 'startDate' && value && !next.endDate) {
@@ -200,7 +216,7 @@ export default function PostPage() {
     saveDraft(next, selectedCoords);
   };
 
-  const quickDates = getQuickDates();
+  const quickDates = useMemo(() => getQuickDates(), []);
 
   const showSavedDropdown = addressFocused && formData.address.length < 3 && savedAddresses.length > 0 && suggestions.length === 0;
 
@@ -306,7 +322,7 @@ export default function PostPage() {
 
     if (!user) {
       localStorage.setItem(PENDING_SUBMIT_KEY, '1');
-      const opened = login();
+      const opened = login(prefillEmail);
       if (!opened) {
         setError(authError || 'Login is not available right now.');
         return;
@@ -322,7 +338,8 @@ export default function PostPage() {
         saveAddress(formData.address, selectedCoords.lat, selectedCoords.lng);
       }
       clearDraft();
-      navigate('/cards');
+      setSubmitted(true);
+      redirectTimerRef.current = setTimeout(() => navigate('/table'), 4000);
     } catch (err: any) {
       console.error(err);
       setError(err.message || 'An unexpected error occurred.');
@@ -351,7 +368,7 @@ export default function PostPage() {
       submitSale(draft)
         .then(() => {
           clearDraft();
-          navigate('/cards');
+          navigate('/table');
         })
         .catch((err: any) => {
           console.error(err);
@@ -366,6 +383,27 @@ export default function PostPage() {
     }
   }, [user, authReady, navigate]);
 
+  if (submitted) {
+    return (
+      <div className="flex-1 bg-zinc-50 flex items-center justify-center py-12">
+        <div className="text-center max-w-md mx-auto px-4">
+          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <CheckCircle2 className="w-9 h-9 text-green-600" />
+          </div>
+          <h2 className="text-2xl font-bold text-zinc-900 mb-2">Sale Submitted!</h2>
+          <p className="text-zinc-600 mb-2">Your listing is under review. Once approved, it will appear in the listings.</p>
+          <p className="text-zinc-500 text-sm mb-4">Check your email for a confirmation. Redirecting you to listings shortly...</p>
+          <a
+            href="/table"
+            className="inline-block bg-zinc-900 text-white px-5 py-2 rounded-md text-sm font-medium hover:bg-zinc-800 transition-colors"
+          >
+            View Listings Now
+          </a>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex-1 bg-zinc-50 py-12">
       <div className="max-w-2xl mx-auto px-4">
@@ -374,12 +412,18 @@ export default function PostPage() {
             <h1 className="text-3xl font-bold tracking-tight text-zinc-900 mb-2">
               Post a Garage Sale
             </h1>
-            <p className="text-zinc-500">
-              Fill out the details below to add your garage sale to the map.
-            </p>
-            <p className="text-zinc-600 text-sm mt-2">
-              After you post, send friends to tuunz.com to add their sales too. Tuunz works better when more local listings are shared.
-            </p>
+            <div className="mt-3 bg-amber-50 border border-amber-200 rounded-md px-4 py-3 text-sm text-amber-800">
+              <strong>Deadline: Tuesday at 6 PM</strong> — Submit by then to be included in the weekend newsletter.
+            </div>
+            <div className="mt-4 space-y-1 text-sm text-zinc-600">
+              <p>Fill in all the details below so buyers can find your sale. Tips:</p>
+              <ul className="list-disc list-inside space-y-0.5 text-zinc-500 ml-1">
+                <li>Use a clear title mentioning the types of items you're selling.</li>
+                <li>Describe your best items — furniture, tools, clothes, electronics, etc.</li>
+                <li>Add photos to attract more visitors.</li>
+                <li>Your listing will be reviewed before going live.</li>
+              </ul>
+            </div>
             {!user && (
               <div className="mt-4 inline-flex items-center gap-2 text-sm text-zinc-700 bg-zinc-100 px-3 py-2 rounded-md">
                 {authError ? (
@@ -391,7 +435,7 @@ export default function PostPage() {
                       type="button"
                       disabled={!authReady || !authEnabled}
                       onClick={() => {
-                        const opened = login();
+                        const opened = login(prefillEmail);
                         if (!opened) setError(authError || 'Login is not available right now.');
                       }}
                       className="font-semibold text-zinc-900 inline-flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -457,6 +501,9 @@ export default function PostPage() {
                     placeholder="What are you selling? Furniture, clothes, electronics..."
                   />
                 </div>
+                <p className={`text-xs mt-1 text-right ${wordCount >= 100 ? 'text-red-500 font-medium' : 'text-zinc-400'}`}>
+                  {wordCount}/100 words
+                </p>
               </div>
 
               <div>
@@ -471,9 +518,16 @@ export default function PostPage() {
                   className="hidden"
                   onChange={(e) => {
                     const files = Array.from(e.target.files ?? []);
-                    const next = [...selectedFiles, ...files].slice(0, 4);
-                    setSelectedFiles(next);
-                    setPreviews(next.map((f) => URL.createObjectURL(f)));
+                    setSelectedFiles((prev) => {
+                      const remaining = 4 - prev.length;
+                      if (remaining <= 0) return prev;
+                      const nextAdd = files.slice(0, remaining);
+                      setPreviews((prevPreviews) => [
+                        ...prevPreviews,
+                        ...nextAdd.map((f) => URL.createObjectURL(f as File)),
+                      ]);
+                      return [...prev, ...nextAdd as File[]];
+                    });
                     e.target.value = '';
                   }}
                 />
@@ -790,10 +844,25 @@ export default function PostPage() {
               </div>
             </div>
 
-            <div className="pt-4">
+            <div className="pt-2">
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  required
+                  checked={authorized}
+                  onChange={(e) => setAuthorized(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-zinc-300 text-zinc-900 focus:ring-zinc-900 flex-shrink-0"
+                />
+                <span className="text-sm text-zinc-600">
+                  I confirm the information above is accurate, I am authorized to post listings for this address, and I understand this listing may be published in the newsletter.
+                </span>
+              </label>
+            </div>
+
+            <div className="pt-2">
               <button
                 type="submit"
-                disabled={loading || uploading}
+                disabled={loading || uploading || !authorized}
                 className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-zinc-900 hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-zinc-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {uploading ? (

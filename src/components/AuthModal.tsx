@@ -6,11 +6,12 @@ type Tab = 'signin' | 'signup';
 
 interface Props {
   onClose: () => void;
+  prefillEmail?: string;
 }
 
-export default function AuthModal({ onClose }: Props) {
+export default function AuthModal({ onClose, prefillEmail = '' }: Props) {
   const [tab, setTab] = useState<Tab>('signin');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(prefillEmail);
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -170,34 +171,30 @@ export default function AuthModal({ onClose }: Props) {
                 )}
               </button>
 
-              {tab === 'signin' && (
-                <div className="relative">
-                  <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-zinc-200" />
-                  </div>
-                  <div className="relative flex justify-center text-xs text-zinc-400 bg-white px-2">
-                    or
-                  </div>
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-zinc-200" />
                 </div>
-              )}
+                <div className="relative flex justify-center text-xs text-zinc-400 bg-white px-2">
+                  or
+                </div>
+              </div>
 
-              {tab === 'signin' && (
-                <button
-                  type="button"
-                  onClick={handleMagicLink}
-                  disabled={magicLoading}
-                  className="w-full flex items-center justify-center gap-2 border border-zinc-300 text-zinc-700 py-2.5 px-4 rounded-md text-sm font-medium hover:bg-zinc-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                  {magicLoading ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <>
-                      <Mail className="w-4 h-4" />
-                      Send magic link
-                    </>
-                  )}
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={handleMagicLink}
+                disabled={magicLoading}
+                className="w-full flex items-center justify-center gap-2 border border-zinc-300 text-zinc-700 py-2.5 px-4 rounded-md text-sm font-medium hover:bg-zinc-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                {magicLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <>
+                    <Mail className="w-4 h-4" />
+                    Send magic link instead
+                  </>
+                )}
+              </button>
             </>
           )}
         </form>

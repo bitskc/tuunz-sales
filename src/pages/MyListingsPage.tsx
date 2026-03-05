@@ -24,17 +24,22 @@ export default function MyListingsPage() {
 
   useEffect(() => {
     if (!user) return;
-    fetch('/.netlify/functions/sales')
-      .then((res) => res.json())
-      .then((data: GarageSale[]) => {
-        setAllSales(data);
-        setLoading(false);
+    getToken().then((token) => {
+      if (!token) { setFetchError('Session expired. Please sign in again.'); setLoading(false); return; }
+      fetch('/.netlify/functions/sales?mine=true', {
+        headers: { Authorization: `Bearer ${token}` },
       })
-      .catch((err) => {
-        console.error('Failed to fetch sales', err);
-        setFetchError('Failed to load your listings. Please try again.');
-        setLoading(false);
-      });
+        .then((res) => res.json())
+        .then((data: GarageSale[]) => {
+          setAllSales(data);
+          setLoading(false);
+        })
+        .catch((err) => {
+          console.error('Failed to fetch sales', err);
+          setFetchError('Failed to load your listings. Please try again.');
+          setLoading(false);
+        });
+    });
   }, [user]);
 
   const myListings = useMemo(
@@ -48,6 +53,7 @@ export default function MyListingsPage() {
     setDeleteError('');
     try {
       const token = await getToken();
+      if (!token) throw new Error('Session expired. Please sign in again.');
       const res = await fetch(`/.netlify/functions/sales?id=${deleteTarget.id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
@@ -74,6 +80,7 @@ export default function MyListingsPage() {
     setStatusLoading(saleId);
     try {
       const token = await getToken();
+      if (!token) throw new Error('Session expired.');
       const res = await fetch(`/.netlify/functions/sales?id=${saleId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -156,9 +163,11 @@ export default function MyListingsPage() {
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <h3 className="font-bold text-lg line-clamp-2 text-zinc-900">{sale.title}</h3>
                       <span className={`flex-shrink-0 text-xs font-medium px-2 py-0.5 rounded-full ${
-                        active ? 'bg-green-100 text-green-700' : 'bg-zinc-100 text-zinc-500'
+                        sale.approved !== 'y'
+                          ? 'bg-amber-100 text-amber-700'
+                          : active ? 'bg-green-100 text-green-700' : 'bg-zinc-100 text-zinc-500'
                       }`}>
-                        {active ? 'Active' : 'Expired'}
+                        {sale.approved !== 'y' ? 'Pending Approval' : active ? 'Active' : 'Expired'}
                       </span>
                     </div>
                     <p className="text-zinc-600 text-sm mb-3 line-clamp-2">{sale.description}</p>

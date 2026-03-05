@@ -20,9 +20,10 @@ export interface GarageSale {
   images?: string[];
   userId?: string;
   liveStatus?: string;
+  approved?: string;
 }
 
-const EXPECTED_HEADERS = ['id', 'title', 'description', 'address', 'lat', 'lng', 'startDate', 'endDate', 'startTime', 'endTime', 'createdAt', 'images', 'userId', 'liveStatus'];
+const EXPECTED_HEADERS = ['id', 'title', 'description', 'address', 'lat', 'lng', 'startDate', 'endDate', 'startTime', 'endTime', 'createdAt', 'images', 'userId', 'liveStatus', 'approved'];
 
 // --- Auth helpers ---
 
@@ -136,6 +137,28 @@ function normalizeIsoDate(value: unknown): string {
 }
 
 
+function rowToSale(row: any): GarageSale {
+  const startDate = normalizeIsoDate(row.get('startDate'));
+  const endDate = normalizeIsoDate(row.get('endDate')) || startDate;
+  return {
+    id: row.get('id'),
+    title: row.get('title'),
+    description: row.get('description'),
+    address: row.get('address'),
+    lat: parseFloat(row.get('lat')),
+    lng: parseFloat(row.get('lng')),
+    startDate,
+    endDate,
+    startTime: row.get('startTime'),
+    endTime: row.get('endTime'),
+    createdAt: row.get('createdAt'),
+    images: (() => { try { return JSON.parse(row.get('images') || '[]'); } catch { return []; } })(),
+    userId: row.get('userId') || undefined,
+    liveStatus: row.get('liveStatus') || undefined,
+    approved: row.get('approved') || undefined,
+  };
+}
+
 async function getSales(): Promise<GarageSale[]> {
   const sheetDoc = await initGoogleSheets();
   if (!sheetDoc) return createMockSales();
@@ -143,34 +166,143 @@ async function getSales(): Promise<GarageSale[]> {
   try {
     const sheet = sheetDoc.sheetsByIndex[0];
     const rows = await sheet.getRows();
-    return rows.map((row) => {
-      const startDate = normalizeIsoDate(row.get('startDate'));
-      const endDate = normalizeIsoDate(row.get('endDate')) || startDate;
-      return {
-        id: row.get('id'),
-        title: row.get('title'),
-        description: row.get('description'),
-        address: row.get('address'),
-        lat: parseFloat(row.get('lat')),
-        lng: parseFloat(row.get('lng')),
-        startDate,
-        endDate,
-        startTime: row.get('startTime'),
-        endTime: row.get('endTime'),
-        createdAt: row.get('createdAt'),
-        images: (() => { try { return JSON.parse(row.get('images') || '[]'); } catch { return []; } })(),
-        userId: row.get('userId') || undefined,
-        liveStatus: row.get('liveStatus') || undefined,
-      };
-    });
+    return rows.filter((row) => row.get('approved') === 'y').map(rowToSale);
   } catch (error) {
     console.error('Error fetching sales:', error);
     return createMockSales();
   }
 }
 
-async function saveSale(sale: GarageSale) {
+async function getMyListings(userId: string): Promise<GarageSale[]> {
   const sheetDoc = await initGoogleSheets();
+  if (!sheetDoc) return [];
+
+  try {
+    const sheet = sheetDoc.sheetsByIndex[0];
+    const rows = await sheet.getRows();
+    return rows.filter((row) => row.get('userId') === userId).map(rowToSale);
+  } catch (error) {
+    console.error('Error fetching my listings:', error);
+    return [];
+  }
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// --- IP / rate-limit helpers ---
+
+function getClientIp(event: HandlerEvent): string {
+  // Netlify sets x-nf-client-connection-ip as the verified client IP
+  return (
+    event.headers['x-nf-client-connection-ip'] ||
+    (event.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+    ''
+  );
+}
+
+function isBlockedIp(ip: string): boolean {
+  if (!ip) return false;
+  const list = (process.env.BLOCKED_IPS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  return list.includes(ip);
+}
+
+async function isRateLimited(sheet: any, userId: string): Promise<boolean> {
+  const dailyLimit = parseInt(process.env.POST_RATE_LIMIT_PER_DAY ?? '5', 10);
+  const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const rows = await sheet.getRows();
+  const recent = rows.filter(
+    (row: any) => row.get('userId') === userId && (row.get('createdAt') || '') >= cutoff
+  ).length;
+  return recent >= dailyLimit;
+}
+
+async function sendConfirmationEmail(email: string, sale: GarageSale) {
+  const resendKey = process.env.RESEND_API_KEY;
+  if (!resendKey) {
+    console.warn('RESEND_API_KEY not set — skipping confirmation email');
+    return;
+  }
+  try {
+    const dateStr = sale.startDate === sale.endDate || !sale.endDate
+      ? sale.startDate
+      : `${sale.startDate} – ${sale.endDate}`;
+    await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${resendKey}`,
+      },
+      body: JSON.stringify({
+        from: 'Tuunz <noreply@tuunz.com>',
+        to: email,
+        subject: 'Your garage sale listing has been submitted!',
+        html: `
+          <p>Hi there,</p>
+          <p>We received your garage sale listing: <strong>${escapeHtml(sale.title)}</strong></p>
+          <p><strong>Address:</strong> ${escapeHtml(sale.address)}<br/>
+          <strong>Date:</strong> ${escapeHtml(dateStr)}</p>
+          <p>Once it's reviewed and approved, it will appear on <a href="https://tuunz.com">tuunz.com</a>.</p>
+          <p>Thanks for posting!</p>
+          <p>— The Tuunz Team</p>
+        `,
+      }),
+    });
+  } catch (e) {
+    console.error('Failed to send confirmation email', e);
+  }
+}
+
+async function sendAdminNotification(submitterEmail: string, sale: GarageSale, clientIp: string) {
+  const resendKey = process.env.RESEND_API_KEY;
+  const adminEmails = (process.env.ADMIN_NOTIFICATION_EMAIL ?? '')
+    .split(',').map((s) => s.trim()).filter(Boolean);
+  if (!resendKey || adminEmails.length === 0) {
+    console.warn('Admin notification skipped: RESEND_API_KEY or ADMIN_NOTIFICATION_EMAIL not set');
+    return;
+  }
+  const dateStr = sale.startDate === sale.endDate || !sale.endDate
+    ? sale.startDate
+    : `${sale.startDate} – ${sale.endDate}`;
+  const sheetUrl = process.env.GOOGLE_SPREADSHEET_ID
+    ? `https://docs.google.com/spreadsheets/d/${process.env.GOOGLE_SPREADSHEET_ID}`
+    : null;
+
+  try {
+    await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${resendKey}`,
+      },
+      body: JSON.stringify({
+        from: 'Tuunz <noreply@tuunz.com>',
+        to: adminEmails,
+        subject: `New listing pending approval: ${sale.title}`,
+        html: `
+          <p><strong>New garage sale listing submitted and awaiting approval.</strong></p>
+          <table cellpadding="6" style="border-collapse:collapse">
+            <tr><td><strong>Title</strong></td><td>${escapeHtml(sale.title)}</td></tr>
+            <tr><td><strong>Address</strong></td><td>${escapeHtml(sale.address)}</td></tr>
+            <tr><td><strong>Date</strong></td><td>${escapeHtml(dateStr)}</td></tr>
+            <tr><td><strong>Submitted by</strong></td><td>${escapeHtml(submitterEmail)}</td></tr>
+            <tr><td><strong>Listing ID</strong></td><td>${escapeHtml(sale.id)}</td></tr>
+            <tr><td><strong>Client IP</strong></td><td>${escapeHtml(clientIp || 'unknown')}</td></tr>
+          </table>
+          <p style="margin-top:16px">
+            To approve, open the sheet and set the <strong>approved</strong> column to <code>y</code> for this row.
+            ${sheetUrl ? `<br/><a href="${sheetUrl}">Open Google Sheet</a>` : ''}
+          </p>
+        `,
+      }),
+    });
+  } catch (e) {
+    console.error('Failed to send admin notification', e);
+  }
+}
+
+async function saveSale(sale: GarageSale, sheetDoc: Awaited<ReturnType<typeof initGoogleSheets>>) {
   if (!sheetDoc) {
     throw new Error('Google Sheets is not configured. Cannot save listing.');
   }
@@ -188,7 +320,18 @@ const handler: Handler = async (event) => {
   }
 
   if (event.httpMethod === 'GET') {
-    // Return all sales (active + expired); clients filter with isSaleActive as needed
+    if (event.queryStringParameters?.mine === 'true') {
+      const token = extractBearer(event);
+      const user = token ? await verifySupabaseToken(token) : null;
+      if (!user) return { statusCode: 401, body: 'Unauthorized' };
+      const listings = await getMyListings(user.id);
+      return {
+        statusCode: 200,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(listings),
+      };
+    }
+    // Public: return only approved sales
     const sales = await getSales();
     return {
       statusCode: 200,
@@ -198,6 +341,13 @@ const handler: Handler = async (event) => {
   }
 
   if (event.httpMethod === 'POST') {
+    // IP blocklist check — reject before any auth work
+    const clientIp = getClientIp(event);
+    if (isBlockedIp(clientIp)) {
+      console.warn(`Blocked submission from IP: ${clientIp}`);
+      return { statusCode: 403, body: 'Forbidden' };
+    }
+
     const token = extractBearer(event);
     if (!token) return { statusCode: 401, body: 'Unauthorized' };
 
@@ -225,6 +375,16 @@ const handler: Handler = async (event) => {
         return { statusCode: 400, body: 'Invalid endDate' };
       }
 
+      // Per-user rate limit check (sheet initialised once and reused for saveSale)
+      const sheetDoc = await initGoogleSheets();
+      if (!sheetDoc) {
+        return { statusCode: 503, body: 'Sheet unavailable' };
+      }
+      const limited = await isRateLimited(sheetDoc.sheetsByIndex[0], user.id);
+      if (limited) {
+        return { statusCode: 429, body: 'You have submitted too many listings today. Please try again tomorrow.' };
+      }
+
       const newSale: GarageSale = {
         id: clientId || crypto.randomUUID(),
         title,
@@ -242,7 +402,11 @@ const handler: Handler = async (event) => {
         liveStatus: undefined,
       };
 
-      await saveSale(newSale);
+      await saveSale(newSale, sheetDoc);
+      if (user.email) {
+        sendConfirmationEmail(user.email, newSale).catch(() => {});
+        sendAdminNotification(user.email, newSale, clientIp).catch(() => {});
+      }
 
       return {
         statusCode: 201,
