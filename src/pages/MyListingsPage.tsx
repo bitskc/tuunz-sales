@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { GarageSale, LiveStatus } from '../types';
 import { ClipboardList, MapPin, Calendar, Clock, Pencil, Trash2, Loader2, AlertCircle, Radio } from 'lucide-react';
 import { isSaleActive, saleTimeDisplay, formatDateRange } from '../utils/sales';
 import { setPageSeo } from '../utils/seo';
 import { useIdentity } from '../identity';
 import EditListingModal from '../components/EditListingModal';
-import { STATUS_OPTIONS, CLEAR_OPTION, getStatusOption } from '../utils/liveStatus';
+import { STATUS_OPTIONS, getStatusOption } from '../utils/liveStatus';
 
 export default function MyListingsPage() {
   const { user, login, getToken } = useIdentity();
@@ -29,7 +30,10 @@ export default function MyListingsPage() {
       fetch('/.netlify/functions/sales?mine=true', {
         headers: { Authorization: `Bearer ${token}` },
       })
-        .then((res) => res.json())
+        .then((res) => {
+          if (!res.ok) throw new Error(`Failed to load listings (${res.status})`);
+          return res.json();
+        })
         .then((data: GarageSale[]) => {
           setAllSales(data);
           setLoading(false);
@@ -41,11 +45,6 @@ export default function MyListingsPage() {
         });
     });
   }, [user]);
-
-  const myListings = useMemo(
-    () => allSales.filter((s) => s.userId === user?.id),
-    [allSales, user]
-  );
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
@@ -136,7 +135,7 @@ export default function MyListingsPage() {
             <p className="text-red-600 text-sm mb-3">{fetchError}</p>
             <button onClick={() => window.location.reload()} className="text-sm text-zinc-600 underline">Try Again</button>
           </div>
-        ) : myListings.length === 0 ? (
+        ) : allSales.length === 0 ? (
           <div className="text-center py-12 bg-white rounded-xl border border-zinc-200">
             <ClipboardList className="w-10 h-10 text-zinc-300 mx-auto mb-3" />
             <p className="text-zinc-500">You haven't posted any sales yet.</p>
@@ -149,7 +148,7 @@ export default function MyListingsPage() {
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {myListings.map((sale) => {
+            {allSales.map((sale) => {
               const active = isSaleActive(sale);
               return (
                 <div
@@ -161,7 +160,11 @@ export default function MyListingsPage() {
                   )}
                   <div className="p-5 flex-1">
                     <div className="flex items-start justify-between gap-2 mb-2">
-                      <h3 className="font-bold text-lg line-clamp-2 text-zinc-900">{sale.title}</h3>
+                      <h3 className="font-bold text-lg line-clamp-2">
+                        <Link to={`/sale/${sale.id}`} className="text-zinc-900 hover:underline">
+                          {sale.title}
+                        </Link>
+                      </h3>
                       <span className={`flex-shrink-0 text-xs font-medium px-2 py-0.5 rounded-full ${
                         sale.approved !== 'y'
                           ? 'bg-amber-100 text-amber-700'
