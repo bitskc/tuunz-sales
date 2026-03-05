@@ -31,7 +31,7 @@ export default function MyListingsPage() {
         headers: { Authorization: `Bearer ${token}` },
       })
         .then((res) => {
-          if (!res.ok) throw new Error(`Failed to load listings (${res.status})`);
+          if (!res.ok) throw new Error(`/.netlify/functions/sales?mine=true: ${res.status} ${res.statusText}`);
           return res.json();
         })
         .then((data: GarageSale[]) => {
@@ -161,9 +161,13 @@ export default function MyListingsPage() {
                   <div className="p-5 flex-1">
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <h3 className="font-bold text-lg line-clamp-2">
-                        <Link to={`/sale/${sale.id}`} className="text-zinc-900 hover:underline">
-                          {sale.title}
-                        </Link>
+                        {sale.approved === 'y' ? (
+                          <Link to={`/sale/${sale.id}`} className="text-zinc-900 hover:underline">
+                            {sale.title}
+                          </Link>
+                        ) : (
+                          <span className="text-zinc-900">{sale.title}</span>
+                        )}
                       </h3>
                       <span className={`flex-shrink-0 text-xs font-medium px-2 py-0.5 rounded-full ${
                         sale.approved !== 'y'

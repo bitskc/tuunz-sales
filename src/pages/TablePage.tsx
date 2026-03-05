@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { GarageSale, SaleFilters } from '../types';
-import { Navigation, Filter, ChevronUp, ChevronDown, ArrowUpDown, MapPin, Calendar, Clock, Heart } from 'lucide-react';
+import { Navigation, ChevronUp, ChevronDown, ArrowUpDown, MapPin, Calendar, Clock, Heart } from 'lucide-react';
 import { isSaleActive, saleMatchesFilters, saleTimeDisplay, formatDateRange } from '../utils/sales';
 import { setPageSeo } from '../utils/seo';
 import { useIdentity } from '../identity';
@@ -32,7 +32,10 @@ export default function TablePage() {
 
   useEffect(() => {
     fetch('/.netlify/functions/sales')
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error(`/.netlify/functions/sales: ${res.status} ${res.statusText}`);
+        return res.json();
+      })
       .then((data) => {
         setSales(data);
         setLoading(false);
