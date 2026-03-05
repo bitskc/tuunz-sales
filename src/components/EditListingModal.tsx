@@ -52,6 +52,7 @@ export default function EditListingModal({ sale, onClose, onSave }: Props) {
   const [newFiles, setNewFiles] = useState<File[]>([]);
   const [newPreviews, setNewPreviews] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const newPreviewsRef = useRef<string[]>([]);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -70,9 +71,13 @@ export default function EditListingModal({ sale, onClose, onSave }: Props) {
     return () => { clearTimeout(timeout); controller.abort(); };
   }, [query]);
 
+  // Keep ref in sync so unmount cleanup always has the latest URLs
+  newPreviewsRef.current = newPreviews;
+
+  // Revoke all new preview object URLs on unmount only
   useEffect(() => {
-    return () => { newPreviews.forEach((url) => URL.revokeObjectURL(url)); };
-  }, [newPreviews]);
+    return () => { newPreviewsRef.current.forEach((url) => URL.revokeObjectURL(url)); };
+  }, []);
 
   // Escape key + body scroll lock
   useEffect(() => {
@@ -105,10 +110,16 @@ export default function EditListingModal({ sale, onClose, onSave }: Props) {
 
   const handleAddFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
-    const remaining = 4 - existingImages.length - newFiles.length;
-    const toAdd = files.slice(0, remaining);
-    setNewFiles((prev) => [...prev, ...toAdd]);
-    setNewPreviews((prev) => [...prev, ...toAdd.map((f) => URL.createObjectURL(f))]);
+    setNewFiles((prev) => {
+      const remaining = 4 - existingImages.length - prev.length;
+      if (remaining <= 0) return prev;
+      const nextAdd = files.slice(0, remaining);
+      setNewPreviews((prevPreviews) => [
+        ...prevPreviews,
+        ...nextAdd.map((f) => URL.createObjectURL(f)),
+      ]);
+      return [...prev, ...nextAdd];
+    });
     e.target.value = '';
   };
 

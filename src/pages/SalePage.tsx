@@ -22,7 +22,10 @@ export default function SalePage() {
   useEffect(() => {
     if (!id) return;
     fetch('/.netlify/functions/sales')
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error(`Failed to load sales (${res.status})`);
+        return res.json();
+      })
       .then((data: GarageSale[]) => {
         const found = data.find((s) => s.id === id);
         if (found) {
@@ -52,7 +55,7 @@ export default function SalePage() {
     return (
       <div className="flex-1 flex flex-col items-center justify-center py-20 gap-4">
         <p className="text-zinc-500">{error || 'Sale not found.'}</p>
-        <Link to="/cards" className="text-sm font-medium text-zinc-900 hover:underline flex items-center gap-1">
+        <Link to="/table" className="text-sm font-medium text-zinc-900 hover:underline flex items-center gap-1">
           <ArrowLeft className="w-4 h-4" /> Back to sales
         </Link>
       </div>
@@ -65,7 +68,7 @@ export default function SalePage() {
   return (
     <div className="flex-1 bg-zinc-50 py-8">
       <div className="max-w-2xl mx-auto px-4">
-        <Link to="/cards" className="inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-900 mb-6">
+        <Link to="/table" className="inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-900 mb-6">
           <ArrowLeft className="w-4 h-4" /> Back to sales
         </Link>
 
