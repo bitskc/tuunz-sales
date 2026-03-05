@@ -5,7 +5,7 @@ import AuthModal from './components/AuthModal';
 
 interface IdentityContextValue {
   user: User | null;
-  login: () => boolean;
+  login: (prefillEmail?: string) => boolean;
   logout: () => void;
   getToken: (forceRefresh?: boolean) => Promise<string | null>;
   authReady: boolean;
@@ -20,6 +20,7 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [showModal, setShowModal] = useState(false);
+  const [modalPrefillEmail, setModalPrefillEmail] = useState('');
 
   const authEnabled = !!(
     import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -50,9 +51,10 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  const login = () => {
+  const login = (prefillEmail?: string) => {
     if (user) return true;
     if (!authEnabled) return false;
+    setModalPrefillEmail(prefillEmail ?? '');
     setShowModal(true);
     return true;
   };
@@ -73,7 +75,7 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
   return (
     <IdentityContext.Provider value={{ user, login, logout, getToken, authReady, authEnabled, authError }}>
       {children}
-      {showModal && <AuthModal onClose={() => setShowModal(false)} />}
+      {showModal && <AuthModal onClose={() => setShowModal(false)} prefillEmail={modalPrefillEmail} />}
     </IdentityContext.Provider>
   );
 }
