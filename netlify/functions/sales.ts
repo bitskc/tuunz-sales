@@ -374,6 +374,9 @@ const handler: Handler = async (event) => {
       if (endDate && !normalizedEndDate) {
         return { statusCode: 400, body: 'Invalid endDate' };
       }
+      if (normalizedEndDate && normalizedEndDate < normalizedStartDate) {
+        return { statusCode: 400, body: 'End date cannot be before start date' };
+      }
 
       // Per-user rate limit check (sheet initialised once and reused for saveSale)
       const sheetDoc = await initGoogleSheets();
@@ -440,6 +443,9 @@ const handler: Handler = async (event) => {
       }
       if (endDate && !normalizedEndDate) {
         return { statusCode: 400, body: 'Invalid endDate' };
+      }
+      if (normalizedEndDate && normalizedEndDate < normalizedStartDate) {
+        return { statusCode: 400, body: 'End date cannot be before start date' };
       }
 
       const sheetDoc = await initGoogleSheets();

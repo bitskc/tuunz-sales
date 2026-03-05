@@ -221,6 +221,11 @@ export default function PostPage() {
   const showSavedDropdown = addressFocused && formData.address.length < 3 && savedAddresses.length > 0 && suggestions.length === 0;
 
   const submitSale = async (draft: DraftSubmission, filesToUpload: File[] = []) => {
+    const { formData: fd } = draft;
+    if (fd.endDate && fd.startDate && fd.endDate < fd.startDate) {
+      throw new Error('End date cannot be before start date.');
+    }
+
     let lat = draft.selectedCoords?.lat;
     let lng = draft.selectedCoords?.lng;
 
