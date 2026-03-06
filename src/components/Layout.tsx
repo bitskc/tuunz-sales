@@ -47,7 +47,7 @@ export default function Layout() {
   /* Which "More" paths count as active for the More tab highlight */
   const morePaths = isEventsHost
     ? ['/events/table', '/events/my-events', '/events/saved']
-    : ['/table', '/route', '/my-listings', '/events', '/events/table', '/events/map', '/events/my-events', '/events/saved'];
+    : ['/table', '/route', '/my-listings'];
   const moreIsActive = morePaths.includes(location.pathname);
 
   return (
@@ -147,39 +147,14 @@ export default function Layout() {
                     <span>My Sales</span>
                   </NavLink>
                 )}
-                {/* Events section */}
+                {/* Cross-link to events site */}
                 <span className="w-px h-5 bg-zinc-200 mx-1" />
-                <NavLink to="/events" end className={({ isActive }) => navCls(isActive)}>
-                  <CalendarDays className="w-4 h-4" />
-                  <span>Events</span>
-                </NavLink>
-                <NavLink to="/events/table" className={({ isActive }) => navCls(isActive)}>
-                  <TableProperties className="w-4 h-4" />
-                  <span>Events List</span>
-                </NavLink>
-                <NavLink to="/events/map" className={({ isActive }) => navCls(isActive)}>
-                  <Map className="w-4 h-4" />
-                  <span>Events Map</span>
-                </NavLink>
-                {user && (
-                  <NavLink to="/events/my-events" className={({ isActive }) => navCls(isActive)}>
-                    <ClipboardList className="w-4 h-4" />
-                    <span>My Events</span>
-                  </NavLink>
-                )}
-                <NavLink
-                  to="/events/post"
-                  className={({ isActive }) =>
-                    `flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                      isActive
-                        ? 'bg-indigo-700 text-white'
-                        : 'bg-indigo-600 text-white hover:bg-indigo-700'
-                    }`
-                  }
+                <a
+                  href="https://events.tuunz.com"
+                  className="flex items-center gap-1 px-3 py-2 text-sm text-zinc-500 hover:text-zinc-900 transition-colors"
                 >
-                  <PlusCircle className="w-4 h-4" />
-                  <span>Post Event</span>
-                </NavLink>
+                  Events &rarr;
+                </a>
                 <span className="w-px h-5 bg-zinc-200 mx-1" />
                 <a
                   href="https://www.tuunz.com/"
@@ -377,7 +352,6 @@ export default function Layout() {
 
                 {moreOpen && (
                   <div className="absolute bottom-full mb-2 right-0 w-52 bg-white rounded-lg shadow-lg border border-zinc-200 py-1 animate-in fade-in slide-in-from-bottom-2">
-                    <div className="px-3 pt-2 pb-1 text-[10px] font-semibold text-zinc-400 uppercase tracking-wide">Sales</div>
                     <NavLink
                       to="/table"
                       className={({ isActive }) =>
@@ -409,47 +383,14 @@ export default function Layout() {
                         My Sales
                       </NavLink>
                     )}
-                    <div className="border-t border-zinc-100 mt-1 px-3 pt-2 pb-1 text-[10px] font-semibold text-zinc-400 uppercase tracking-wide">Events</div>
-                    <NavLink
-                      to="/events"
-                      end
-                      className={({ isActive }) =>
-                        `flex items-center gap-3 px-4 py-3 text-sm ${isActive ? 'bg-zinc-50 font-semibold text-zinc-900' : 'text-zinc-700 hover:bg-zinc-50'}`
-                      }
-                    >
-                      <CalendarDays className="w-4 h-4" />
-                      Events
-                    </NavLink>
-                    <NavLink
-                      to="/events/table"
-                      className={({ isActive }) =>
-                        `flex items-center gap-3 px-4 py-3 text-sm ${isActive ? 'bg-zinc-50 font-semibold text-zinc-900' : 'text-zinc-700 hover:bg-zinc-50'}`
-                      }
-                    >
-                      <TableProperties className="w-4 h-4" />
-                      Events List
-                    </NavLink>
-                    <NavLink
-                      to="/events/map"
-                      className={({ isActive }) =>
-                        `flex items-center gap-3 px-4 py-3 text-sm ${isActive ? 'bg-zinc-50 font-semibold text-zinc-900' : 'text-zinc-700 hover:bg-zinc-50'}`
-                      }
-                    >
-                      <Map className="w-4 h-4" />
-                      Events Map
-                    </NavLink>
-                    {user && (
-                      <NavLink
-                        to="/events/my-events"
-                        className={({ isActive }) =>
-                          `flex items-center gap-3 px-4 py-3 text-sm ${isActive ? 'bg-zinc-50 font-semibold text-zinc-900' : 'text-zinc-700 hover:bg-zinc-50'}`
-                        }
-                      >
-                        <ClipboardList className="w-4 h-4" />
-                        My Events
-                      </NavLink>
-                    )}
                     <div className="border-t border-zinc-100 mt-1">
+                      <a
+                        href="https://events.tuunz.com"
+                        className="flex items-center gap-3 px-4 py-3 text-sm text-zinc-700 hover:bg-zinc-50"
+                      >
+                        <CalendarDays className="w-4 h-4" />
+                        Events &rarr;
+                      </a>
                       <a
                         href="https://www.tuunz.com/"
                         target="_blank"
