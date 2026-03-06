@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Outlet, NavLink, useLocation } from 'react-router-dom';
 import {
   Map, LayoutGrid, TableProperties, Bookmark, PlusCircle,
-  LogIn, LogOut, ClipboardList, Route as RouteIcon, MoreHorizontal, X,
+  LogIn, LogOut, ClipboardList, Route as RouteIcon, MoreHorizontal, X, Mail,
 } from 'lucide-react';
 import { useIdentity } from '../identity';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -53,9 +53,9 @@ export default function Layout() {
       <header className="border-b border-zinc-200 sticky top-0 bg-white z-50">
         <div className="max-w-5xl mx-auto px-4 h-14 sm:h-16 flex items-center justify-between">
           {/* Logo */}
-          <div className="flex items-center gap-2">
-            <img src="/Tuunz_with_excla.avif" alt="Tuunz" className="h-8 w-auto" />
-          </div>
+          <a href="https://tuunz.com" className="flex items-center gap-2">
+            <img src="/Tuunz_with_excla.avif" alt="Tuunz" className="h-10 w-auto sm:h-12" />
+          </a>
 
           {/* Desktop nav — hidden on mobile */}
           <nav className="hidden sm:flex items-center gap-1">
@@ -89,6 +89,15 @@ export default function Layout() {
                 <span>My Sales</span>
               </NavLink>
             )}
+            <a
+              href="https://tuunz.com/newsletter"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
+            >
+              <Mail className="w-4 h-4" />
+              <span>Newsletter</span>
+            </a>
             <NavLink
               to="/post"
               className={({ isActive }) =>
@@ -186,6 +195,15 @@ export default function Layout() {
 
             {moreOpen && (
               <div className="absolute bottom-full mb-2 right-0 w-48 bg-white rounded-lg shadow-lg border border-zinc-200 py-1 animate-in fade-in slide-in-from-bottom-2">
+                <a
+                  href="https://tuunz.com/newsletter"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-3 px-4 py-3 text-sm text-zinc-700 hover:bg-zinc-50"
+                >
+                  <Mail className="w-4 h-4" />
+                  Newsletter
+                </a>
                 <NavLink
                   to="/table"
                   className={({ isActive }) =>
