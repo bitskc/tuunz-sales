@@ -1,7 +1,22 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { User, Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import AuthModal from './components/AuthModal';
+
+// ── Shared-cookie helper for *.tuunz.com email hint ──
+const REF_EMAIL_KEY = 'tuunz-ref-email';
+
+function getRefEmailCookie(): string {
+  const match = document.cookie.match(/(?:^|; )tuunz-ref-email=([^;]*)/);
+  return match ? decodeURIComponent(match[1]) : '';
+}
+
+function setRefEmailCookie(email: string) {
+  const hostname = window.location.hostname;
+  const domain =
+    hostname === 'tuunz.com' || hostname.endsWith('.tuunz.com') ? '.tuunz.com' : hostname;
+  document.cookie = `${REF_EMAIL_KEY}=${encodeURIComponent(email)}; domain=${domain}; path=/; max-age=${60 * 60 * 24 * 90}; SameSite=Lax`;
+}
 
 interface IdentityContextValue {
   user: User | null;
@@ -21,6 +36,7 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [modalPrefillEmail, setModalPrefillEmail] = useState('');
+  const refEmailRef = useRef('');
 
   const authEnabled = !!(
     import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -29,6 +45,23 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
   const authError = authEnabled
     ? null
     : 'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.';
+
+  // On mount: read ?ref_email= from URL, persist to shared cookie, clean URL
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const urlEmail = params.get('ref_email')?.trim() ?? '';
+    if (urlEmail && urlEmail.includes('@')) {
+      setRefEmailCookie(urlEmail);
+      refEmailRef.current = urlEmail;
+      // Remove the param from the URL without reloading
+      params.delete('ref_email');
+      const newSearch = params.toString();
+      const newUrl = window.location.pathname + (newSearch ? `?${newSearch}` : '') + window.location.hash;
+      window.history.replaceState(null, '', newUrl);
+    } else {
+      refEmailRef.current = getRefEmailCookie();
+    }
+  }, []);
 
   useEffect(() => {
     // Load initial session
@@ -54,7 +87,7 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
   const login = (prefillEmail?: string) => {
     if (user) return true;
     if (!authEnabled) return false;
-    setModalPrefillEmail(prefillEmail ?? '');
+    setModalPrefillEmail(prefillEmail ?? refEmailRef.current ?? '');
     setShowModal(true);
     return true;
   };
