@@ -27,7 +27,7 @@ export interface GarageSale {
 
 const EXPECTED_HEADERS = ['id', 'title', 'description', 'address', 'lat', 'lng', 'startDate', 'endDate', 'startTime', 'endTime', 'createdAt', 'images', 'userId', 'liveStatus', 'approved', 'approvalNotes', 'zip'];
 
-const SHEET_TITLE = 'Sheet1';
+const SHEET_TITLE = 'sales';
 
 // --- Auth helpers ---
 
@@ -70,20 +70,15 @@ async function initGoogleSheets() {
     const doc = new GoogleSpreadsheet(sheetId, serviceAccountAuth);
     await doc.loadInfo();
 
-    // Ensure the sheet exists and has the correct headers
-    let sheet = doc.sheetsByTitle[SHEET_TITLE];
-    if (!sheet) {
-      sheet = await doc.addSheet({ title: SHEET_TITLE, headerValues: EXPECTED_HEADERS });
-    } else {
-      await sheet.loadHeaderRow();
-      const currentHeaders = sheet.headerValues;
-      const hasCorrectHeaders = EXPECTED_HEADERS.every((h) =>
-        currentHeaders.includes(h)
-      );
-      if (!hasCorrectHeaders) {
-        console.log('Setting up correct sheet headers. Current:', currentHeaders);
-        await sheet.setHeaderRow(EXPECTED_HEADERS);
-      }
+    // Ensure the sheet has the correct headers
+    // Fall back to first sheet if no tab matches SHEET_TITLE
+    const sheet = doc.sheetsByTitle[SHEET_TITLE] ?? doc.sheetsByIndex[0];
+    await sheet.loadHeaderRow();
+    const currentHeaders = sheet.headerValues;
+    const hasCorrectHeaders = EXPECTED_HEADERS.every((h) => currentHeaders.includes(h));
+    if (!hasCorrectHeaders) {
+      console.log('Setting up correct sheet headers. Current:', currentHeaders);
+      await sheet.setHeaderRow(EXPECTED_HEADERS);
     }
 
     return doc;
@@ -94,7 +89,7 @@ async function initGoogleSheets() {
 }
 
 function getSalesSheet(doc: GoogleSpreadsheet) {
-  return doc.sheetsByTitle[SHEET_TITLE];
+  return doc.sheetsByTitle[SHEET_TITLE] ?? doc.sheetsByIndex[0];
 }
 
 async function findRowById(sheet: any, id: string) {

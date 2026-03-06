@@ -94,6 +94,14 @@ export default function Layout() {
                     <span>Saved</span>
                   </NavLink>
                 )}
+                <span className="w-px h-5 bg-zinc-200 mx-1" />
+                <a
+                  href="https://sales.tuunz.com"
+                  className="flex items-center gap-1 px-3 py-2 text-sm text-zinc-500 hover:text-zinc-900 transition-colors"
+                >
+                  Garage Sales &rarr;
+                </a>
+                <span className="w-px h-5 bg-zinc-200 mx-1" />
                 <NavLink
                   to="/events/post"
                   className={({ isActive }) =>
@@ -107,13 +115,6 @@ export default function Layout() {
                   <PlusCircle className="w-4 h-4" />
                   <span>Post Event</span>
                 </NavLink>
-                <span className="w-px h-5 bg-zinc-200 mx-1" />
-                <a
-                  href="https://sales.tuunz.com"
-                  className="flex items-center gap-1 px-3 py-2 text-sm text-zinc-500 hover:text-zinc-900 transition-colors"
-                >
-                  Garage Sales &rarr;
-                </a>
               </>
             ) : (
               <>
