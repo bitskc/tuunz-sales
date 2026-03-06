@@ -406,6 +406,11 @@ export default function EditListingModal({ sale, onClose, onSave }: Props) {
               </div>
             </div>
 
+            <div className="rounded-md bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800 flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0 text-amber-600" />
+              <span>Saving changes will send your listing back for re-approval. It won't be publicly visible until it's approved again.</span>
+            </div>
+
             <div className="pt-2">
               <button
                 type="submit"

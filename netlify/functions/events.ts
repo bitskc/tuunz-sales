@@ -319,6 +319,12 @@ async function sendAdminNotification(submitterEmail: string, event: Event, clien
             <tr><td><strong>Event ID</strong></td><td>${escapeHtml(event.id)}</td></tr>
             <tr><td><strong>Client IP</strong></td><td>${escapeHtml(clientIp || 'unknown')}</td></tr>
           </table>
+          ${event.images && event.images.length > 0
+            ? `<p style="margin-top:16px"><strong>Photos (${event.images.length}):</strong></p>
+               <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">
+                 ${event.images.map((url) => `<img src="${url}" alt="event photo" style="width:160px;height:120px;object-fit:cover;border-radius:4px;border:1px solid #e4e4e7">`).join('')}
+               </div>`
+            : '<p style="margin-top:12px;color:#71717a"><em>No photos submitted.</em></p>'}
           <p style="margin-top:16px">
             To approve, open the sheet and set the <strong>approved</strong> column to <code>y</code> for this row.
             ${sheetUrl ? `<br/><a href="${sheetUrl}">Open Google Sheet</a>` : ''}
