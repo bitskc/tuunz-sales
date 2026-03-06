@@ -25,7 +25,7 @@ export interface GarageSale {
   approvalNotes?: string;
 }
 
-const EXPECTED_HEADERS = ['id', 'title', 'description', 'address', 'lat', 'lng', 'startDate', 'endDate', 'startTime', 'endTime', 'createdAt', 'images', 'userId', 'liveStatus', 'approved'];
+const EXPECTED_HEADERS = ['id', 'title', 'description', 'address', 'lat', 'lng', 'startDate', 'endDate', 'startTime', 'endTime', 'createdAt', 'images', 'userId', 'liveStatus', 'approved', 'approvalNotes', 'zip'];
 
 // --- Auth helpers ---
 
@@ -380,7 +380,7 @@ const handler: Handler = async (event) => {
       const normalizedStartDate = normalizeIsoDate(startDate);
       const normalizedEndDate = endDate ? normalizeIsoDate(endDate) : normalizedStartDate;
 
-      if (!title || !description || !address || lat === undefined || lng === undefined || !normalizedStartDate) {
+      if (!title || !description || !address || typeof address !== 'string' || lat === undefined || lng === undefined || !normalizedStartDate) {
         return { statusCode: 400, body: 'Missing required fields' };
       }
       if (endDate && !normalizedEndDate) {
@@ -451,7 +451,7 @@ const handler: Handler = async (event) => {
       const normalizedStartDate = normalizeIsoDate(startDate);
       const normalizedEndDate = endDate ? normalizeIsoDate(endDate) : normalizedStartDate;
 
-      if (!title || !description || !address || lat === undefined || lng === undefined || !normalizedStartDate) {
+      if (!title || !description || !address || typeof address !== 'string' || lat === undefined || lng === undefined || !normalizedStartDate) {
         return { statusCode: 400, body: 'Missing required fields' };
       }
       if (endDate && !normalizedEndDate) {

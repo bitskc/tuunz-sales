@@ -68,7 +68,7 @@ export default function AuthModal({ onClose, prefillEmail = '' }: Props) {
           type="email"
           required
           autoComplete="email"
-          autoFocus
+          autoFocus={!usePassword}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className="pl-9 w-full border border-zinc-300 rounded-md py-2 px-3 text-sm focus:outline-none focus:ring-1 focus:ring-zinc-900 focus:border-zinc-900"
@@ -143,7 +143,6 @@ export default function AuthModal({ onClose, prefillEmail = '' }: Props) {
                     id="auth-password"
                     type="password"
                     required
-                    autoFocus
                     autoComplete={passwordTab === 'signin' ? 'current-password' : 'new-password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
