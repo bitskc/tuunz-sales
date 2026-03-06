@@ -25,7 +25,7 @@ export default function AuthModal({ onClose, prefillEmail = '' }: Props) {
     try {
       const { error: err } = await supabase.auth.signInWithOtp({
         email,
-        options: { shouldCreateUser: true },
+        options: { shouldCreateUser: true, emailRedirectTo: window.location.origin },
       });
       if (err) throw err;
       setMagicSent(true);
