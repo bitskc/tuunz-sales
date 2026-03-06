@@ -130,7 +130,7 @@ export default function EditEventModal({ event, onClose, onSave }: Props) {
       if (newFiles.length > 0 && currentUser) {
         for (let i = 0; i < newFiles.length; i++) {
           const blob = await resizeImage(newFiles[i]);
-          const path = `${currentUser.id}/${event.id}/${Date.now()}_${i}.jpg`;
+          const path = `${currentUser.id}/events/${event.id}/${Date.now()}_${i}.jpg`;
           const { error: uploadErr } = await supabase.storage
             .from('sale-images')
             .upload(path, blob, { contentType: 'image/jpeg', upsert: true });

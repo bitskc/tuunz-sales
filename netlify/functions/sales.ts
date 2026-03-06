@@ -55,7 +55,7 @@ async function initGoogleSheets() {
   const sheetId = process.env.GOOGLE_SPREADSHEET_ID;
 
   if (!email || !key || !sheetId) {
-    console.warn('Google Sheets credentials not found. Using mock data.');
+    console.warn('Google Sheets credentials not found. Set ALLOW_MOCK_DATA=1 to enable mock data in dev.');
     return null;
   }
 
