@@ -37,12 +37,17 @@ function matchesText(haystack: string, needle: string) {
   return haystack.toLowerCase().includes(needle.toLowerCase());
 }
 
+export function extractZip(address: string): string {
+  const match = address.match(/\b(\d{5})(?:-\d{4})?\b/);
+  return match ? match[1] : '';
+}
+
 export function saleMatchesFilters(sale: GarageSale, filters: SaleFilters) {
   const { search, city, zip, startDate, endDate } = filters;
 
   if (search && !matchesText(sale.title + sale.description + sale.address, search)) return false;
   if (city && !matchesText(sale.address, city)) return false;
-  if (zip && !matchesText(sale.address, zip)) return false;
+  if (zip && !matchesText(sale.zip || sale.address, zip)) return false;
 
   if (startDate) {
     const saleStart = safeParseISO(sale.startDate);
