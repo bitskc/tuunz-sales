@@ -14,6 +14,7 @@ export interface GarageSale {
   createdAt: string;
   images?: string[];
   userId?: string;
+  zip?: string;
   liveStatus?: LiveStatus;
   approved?: string;
   approvalNotes?: string;

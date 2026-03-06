@@ -19,12 +19,13 @@ export interface GarageSale {
   createdAt: string;
   images?: string[];
   userId?: string;
+  zip?: string;
   liveStatus?: string;
   approved?: string;
   approvalNotes?: string;
 }
 
-const EXPECTED_HEADERS = ['id', 'title', 'description', 'address', 'lat', 'lng', 'startDate', 'endDate', 'startTime', 'endTime', 'createdAt', 'images', 'userId', 'liveStatus', 'approved'];
+const EXPECTED_HEADERS = ['id', 'title', 'description', 'address', 'lat', 'lng', 'startDate', 'endDate', 'startTime', 'endTime', 'createdAt', 'images', 'userId', 'liveStatus', 'approved', 'approvalNotes', 'zip'];
 
 // --- Auth helpers ---
 
@@ -127,6 +128,11 @@ function createMockSales(): GarageSale[] {
   ];
 }
 
+function extractZip(address: string): string {
+  const match = address.match(/\b(\d{5})(?:-\d{4})?\b/);
+  return match ? match[1] : '';
+}
+
 function normalizeIsoDate(value: unknown): string {
   if (typeof value !== 'string' || !value.trim()) return '';
   try {
@@ -155,6 +161,7 @@ function rowToSale(row: any): GarageSale {
     createdAt: row.get('createdAt'),
     images: (() => { try { return JSON.parse(row.get('images') || '[]'); } catch { return []; } })(),
     userId: row.get('userId') || undefined,
+    zip: row.get('zip') || undefined,
     liveStatus: row.get('liveStatus') || undefined,
     approved: row.get('approved') || undefined,
     approvalNotes: row.get('approvalNotes') || undefined,
@@ -373,7 +380,7 @@ const handler: Handler = async (event) => {
       const normalizedStartDate = normalizeIsoDate(startDate);
       const normalizedEndDate = endDate ? normalizeIsoDate(endDate) : normalizedStartDate;
 
-      if (!title || !description || !address || lat === undefined || lng === undefined || !normalizedStartDate) {
+      if (!title || !description || !address || typeof address !== 'string' || lat === undefined || lng === undefined || !normalizedStartDate) {
         return { statusCode: 400, body: 'Missing required fields' };
       }
       if (endDate && !normalizedEndDate) {
@@ -407,6 +414,7 @@ const handler: Handler = async (event) => {
         createdAt: new Date().toISOString(),
         images: Array.isArray(images) ? images : [],
         userId: user.id,
+        zip: extractZip(address),
         liveStatus: undefined,
       };
 
@@ -443,7 +451,7 @@ const handler: Handler = async (event) => {
       const normalizedStartDate = normalizeIsoDate(startDate);
       const normalizedEndDate = endDate ? normalizeIsoDate(endDate) : normalizedStartDate;
 
-      if (!title || !description || !address || lat === undefined || lng === undefined || !normalizedStartDate) {
+      if (!title || !description || !address || typeof address !== 'string' || lat === undefined || lng === undefined || !normalizedStartDate) {
         return { statusCode: 400, body: 'Missing required fields' };
       }
       if (endDate && !normalizedEndDate) {
@@ -472,6 +480,7 @@ const handler: Handler = async (event) => {
         startTime: startTime || '',
         endTime: endTime || '',
         images: JSON.stringify(Array.isArray(images) ? images : []),
+        zip: extractZip(address),
         approved: '',
       });
       await row.save({ raw: true } as any);
@@ -490,6 +499,7 @@ const handler: Handler = async (event) => {
         createdAt: row.get('createdAt'),
         images: Array.isArray(images) ? images : [],
         userId: user.id,
+        zip: extractZip(address),
         liveStatus: row.get('liveStatus') || undefined,
       };
 
