@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Outlet, NavLink, useLocation } from 'react-router-dom';
 import {
   Map, LayoutGrid, TableProperties, Bookmark, PlusCircle,
-  LogIn, LogOut, ClipboardList, Route as RouteIcon, MoreHorizontal, X, Mail,
+  LogIn, LogOut, ClipboardList, Route as RouteIcon, MoreHorizontal, X, Mail, CalendarDays,
 } from 'lucide-react';
 import { useIdentity } from '../identity';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -44,7 +44,7 @@ export default function Layout() {
   }, [moreOpen]);
 
   /* Which "More" paths count as active for the More tab highlight */
-  const morePaths = ['/table', '/route', '/my-listings'];
+  const morePaths = ['/table', '/route', '/my-listings', '/events/table', '/events/map', '/events/my-events'];
   const moreIsActive = morePaths.includes(location.pathname);
 
   return (
@@ -89,6 +89,32 @@ export default function Layout() {
                 <span>My Sales</span>
               </NavLink>
             )}
+            {/* Events section */}
+            <span className="w-px h-5 bg-zinc-200 mx-1" />
+            <NavLink to="/events" className={({ isActive }) => navCls(isActive)}>
+              <CalendarDays className="w-4 h-4" />
+              <span>Events</span>
+            </NavLink>
+            {user && (
+              <NavLink to="/events/my-events" className={({ isActive }) => navCls(isActive)}>
+                <ClipboardList className="w-4 h-4" />
+                <span>My Events</span>
+              </NavLink>
+            )}
+            <NavLink
+              to="/events/post"
+              className={({ isActive }) =>
+                `flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                  isActive
+                    ? 'bg-indigo-700 text-white'
+                    : 'bg-indigo-600 text-white hover:bg-indigo-700'
+                }`
+              }
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>Post Event</span>
+            </NavLink>
+            <span className="w-px h-5 bg-zinc-200 mx-1" />
             <a
               href="https://tuunz.com/newsletter"
               target="_blank"
@@ -194,16 +220,8 @@ export default function Layout() {
             </button>
 
             {moreOpen && (
-              <div className="absolute bottom-full mb-2 right-0 w-48 bg-white rounded-lg shadow-lg border border-zinc-200 py-1 animate-in fade-in slide-in-from-bottom-2">
-                <a
-                  href="https://tuunz.com/newsletter"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-3 px-4 py-3 text-sm text-zinc-700 hover:bg-zinc-50"
-                >
-                  <Mail className="w-4 h-4" />
-                  Newsletter
-                </a>
+              <div className="absolute bottom-full mb-2 right-0 w-52 bg-white rounded-lg shadow-lg border border-zinc-200 py-1 animate-in fade-in slide-in-from-bottom-2">
+                <div className="px-3 pt-2 pb-1 text-[10px] font-semibold text-zinc-400 uppercase tracking-wide">Sales</div>
                 <NavLink
                   to="/table"
                   className={({ isActive }) =>
@@ -235,6 +253,57 @@ export default function Layout() {
                     My Sales
                   </NavLink>
                 )}
+                <div className="border-t border-zinc-100 mt-1 px-3 pt-2 pb-1 text-[10px] font-semibold text-zinc-400 uppercase tracking-wide">Events</div>
+                <NavLink
+                  to="/events"
+                  end
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 px-4 py-3 text-sm ${isActive ? 'bg-zinc-50 font-semibold text-zinc-900' : 'text-zinc-700 hover:bg-zinc-50'}`
+                  }
+                >
+                  <CalendarDays className="w-4 h-4" />
+                  Events
+                </NavLink>
+                <NavLink
+                  to="/events/table"
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 px-4 py-3 text-sm ${isActive ? 'bg-zinc-50 font-semibold text-zinc-900' : 'text-zinc-700 hover:bg-zinc-50'}`
+                  }
+                >
+                  <TableProperties className="w-4 h-4" />
+                  Events List
+                </NavLink>
+                <NavLink
+                  to="/events/map"
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 px-4 py-3 text-sm ${isActive ? 'bg-zinc-50 font-semibold text-zinc-900' : 'text-zinc-700 hover:bg-zinc-50'}`
+                  }
+                >
+                  <Map className="w-4 h-4" />
+                  Events Map
+                </NavLink>
+                {user && (
+                  <NavLink
+                    to="/events/my-events"
+                    className={({ isActive }) =>
+                      `flex items-center gap-3 px-4 py-3 text-sm ${isActive ? 'bg-zinc-50 font-semibold text-zinc-900' : 'text-zinc-700 hover:bg-zinc-50'}`
+                    }
+                  >
+                    <ClipboardList className="w-4 h-4" />
+                    My Events
+                  </NavLink>
+                )}
+                <div className="border-t border-zinc-100 mt-1">
+                  <a
+                    href="https://tuunz.com/newsletter"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-3 px-4 py-3 text-sm text-zinc-700 hover:bg-zinc-50"
+                  >
+                    <Mail className="w-4 h-4" />
+                    Newsletter
+                  </a>
+                </div>
               </div>
             )}
           </div>

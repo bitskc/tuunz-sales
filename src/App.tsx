@@ -14,13 +14,20 @@ import MyListingsPage from './pages/MyListingsPage';
 import RoutePage from './pages/RoutePage';
 import SalePage from './pages/SalePage';
 import CollectionPage from './pages/CollectionPage';
+import EventCardPage from './pages/EventCardPage';
+import EventTablePage from './pages/EventTablePage';
+import EventMapPage from './pages/EventMapPage';
+import PostEventPage from './pages/PostEventPage';
+import MyEventsPage from './pages/MyEventsPage';
+
+const defaultRoute = window.location.hostname.startsWith('events') ? '/events' : '/table';
 
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Layout />}>
-          <Route index element={<Navigate to="/table" replace />} />
+          <Route index element={<Navigate to={defaultRoute} replace />} />
           <Route path="map" element={<MapPage />} />
           <Route path="cards" element={<CardPage />} />
           <Route path="table" element={<TablePage />} />
@@ -30,6 +37,11 @@ export default function App() {
           <Route path="route" element={<RoutePage />} />
           <Route path="sale/:id" element={<SalePage />} />
           <Route path="collection" element={<CollectionPage />} />
+          <Route path="events" element={<EventCardPage />} />
+          <Route path="events/table" element={<EventTablePage />} />
+          <Route path="events/map" element={<EventMapPage />} />
+          <Route path="events/post" element={<PostEventPage />} />
+          <Route path="events/my-events" element={<MyEventsPage />} />
         </Route>
       </Routes>
     </BrowserRouter>
