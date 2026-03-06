@@ -102,6 +102,15 @@ export default function Layout() {
                   Garage Sales &rarr;
                 </a>
                 <span className="w-px h-5 bg-zinc-200 mx-1" />
+                <a
+                  href="https://www.tuunz.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
+                >
+                  <Mail className="w-4 h-4" />
+                  <span>Newsletter</span>
+                </a>
                 <NavLink
                   to="/events/post"
                   className={({ isActive }) =>
