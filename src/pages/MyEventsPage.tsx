@@ -1,40 +1,11 @@
 import { useEffect, useState } from 'react';
-import { endOfDay, isValid, parseISO } from 'date-fns';
+import { Link } from 'react-router-dom';
 import { Event } from '../types';
 import { CalendarDays, MapPin, Calendar, Clock, Pencil, Trash2, Loader2, AlertCircle, ExternalLink, Tag } from 'lucide-react';
 import { setPageSeo } from '../utils/seo';
 import { useIdentity } from '../identity';
 import EditEventModal from '../components/EditEventModal';
-
-function formatDateRange(event: Event): string {
-  if (!event.startDate) return 'TBD';
-  const start = parseISO(event.startDate);
-  if (!isValid(start)) return 'TBD';
-  const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  if (!event.endDate || event.endDate === event.startDate) return fmt(start);
-  const end = parseISO(event.endDate);
-  if (!isValid(end)) return fmt(start);
-  return `${fmt(start)} – ${fmt(end)}`;
-}
-
-function formatTime(t: string): string {
-  const [h, m] = t.split(':').map(Number);
-  const ampm = h < 12 ? 'AM' : 'PM';
-  const hour = h % 12 === 0 ? 12 : h % 12;
-  return `${hour}:${String(m).padStart(2, '0')} ${ampm}`;
-}
-
-function timeDisplay(event: Event): string {
-  if (event.startTime && event.endTime) return `${formatTime(event.startTime)} – ${formatTime(event.endTime)}`;
-  if (event.startTime) return formatTime(event.startTime);
-  return 'Time TBD';
-}
-
-function isEventUpcoming(event: Event): boolean {
-  const endDate = event.endDate || event.startDate;
-  const parsed = parseISO(endDate);
-  return isValid(parsed) ? endOfDay(parsed) >= new Date() : true;
-}
+import { formatEventDateRange, eventTimeDisplay, isEventUpcoming } from '../utils/events';
 
 export default function MyEventsPage() {
   const { user, login, getToken } = useIdentity();
@@ -130,9 +101,9 @@ export default function MyEventsPage() {
           <div className="text-center py-12 bg-white rounded-xl border border-zinc-200">
             <CalendarDays className="w-10 h-10 text-zinc-300 mx-auto mb-3" />
             <p className="text-zinc-500">You haven't posted any events yet.</p>
-            <a href="/events/post" className="inline-block mt-4 bg-zinc-900 text-white px-5 py-2 rounded-md text-sm font-medium hover:bg-zinc-800 transition-colors">
+            <Link to="/events/post" className="inline-block mt-4 bg-zinc-900 text-white px-5 py-2 rounded-md text-sm font-medium hover:bg-zinc-800 transition-colors">
               Post Your First Event
-            </a>
+            </Link>
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -174,11 +145,11 @@ export default function MyEventsPage() {
                       </div>
                       <div className="flex items-center gap-2">
                         <Calendar className="w-4 h-4 flex-shrink-0" />
-                        <span>{formatDateRange(event)}</span>
+                        <span>{formatEventDateRange(event)}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Clock className="w-4 h-4 flex-shrink-0" />
-                        <span>{timeDisplay(event)}</span>
+                        <span>{eventTimeDisplay(event)}</span>
                       </div>
                       {event.websiteUrl && (
                         <div className="flex items-center gap-2">
@@ -191,6 +162,13 @@ export default function MyEventsPage() {
                     </div>
                   </div>
                   <div className="p-4 border-t border-zinc-100 bg-zinc-50 flex gap-2">
+                    <Link
+                      to={`/events/${event.id}`}
+                      className="flex items-center justify-center gap-2 bg-white text-zinc-900 border border-zinc-300 py-2 px-3 rounded-md text-sm font-medium hover:bg-zinc-50 transition-colors"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                      View
+                    </Link>
                     <button
                       type="button"
                       onClick={() => setEditTarget(event)}

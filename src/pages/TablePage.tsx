@@ -143,7 +143,7 @@ export default function TablePage() {
           <p className="text-sm text-zinc-600">
             Discover nearby garage sales, then help grow the map by posting your own and asking friends to list theirs on tuunz.com.
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <input
               type="text"
               placeholder="Search title, description, address..."
@@ -163,8 +163,7 @@ export default function TablePage() {
               onChange={(e) => setFilter('endDate', e.target.value)}
               className="w-full pl-3 pr-3 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm"
             />
-          </div>
-          <label className="inline-flex items-center gap-2 cursor-pointer select-none w-fit">
+            <label className="inline-flex items-center gap-2 cursor-pointer select-none w-fit self-center">
             <input
               type="checkbox"
               checked={groupByZip}
@@ -172,7 +171,8 @@ export default function TablePage() {
               className="w-4 h-4 rounded border-zinc-300 text-zinc-900 focus:ring-zinc-900"
             />
             <span className="text-sm text-zinc-600">Group by ZIP code</span>
-          </label>
+            </label>
+          </div>
         </div>
 
         {loading ? (

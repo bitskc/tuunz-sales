@@ -10,14 +10,11 @@ import { setPageSeo } from '../utils/seo';
 import { useIdentity } from '../identity';
 import { useSavedSales } from '../hooks/useSavedSales';
 import { getStatusBadge } from '../utils/liveStatus';
+import { shareCollection } from '../utils/share';
+import { ensureLeafletIcons } from '../utils/leaflet';
 
 // Fix default Leaflet icon
-delete (L.Icon.Default.prototype as any)._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
-  iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
-  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
-});
+ensureLeafletIcons();
 
 function FitBounds({ sales }: { sales: GarageSale[] }) {
   const map = useMap();
@@ -27,38 +24,6 @@ function FitBounds({ sales }: { sales: GarageSale[] }) {
     map.fitBounds(bounds, { padding: [40, 40] });
   }, [sales, map]);
   return null;
-}
-
-export function buildCollectionUrl(saleIds: string[]): string {
-  return `${window.location.origin}/collection?ids=${saleIds.join(',')}`;
-}
-
-export async function shareCollection(saleIds: string[], count: number): Promise<boolean> {
-  const url = buildCollectionUrl(saleIds);
-  const text = `Check out ${count} garage sale${count !== 1 ? 's' : ''} on Tuunz!`;
-
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: 'Garage Sale Collection – Tuunz', text, url });
-      return true;
-    } catch (err: any) {
-      if (err?.name === 'AbortError') return false;
-    }
-  }
-
-  try {
-    await navigator.clipboard.writeText(url);
-  } catch {
-    const ta = document.createElement('textarea');
-    ta.value = url;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand('copy');
-    document.body.removeChild(ta);
-  }
-  return false;
 }
 
 export default function CollectionPage() {

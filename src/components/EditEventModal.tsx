@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Event, EVENT_CATEGORIES } from '../types';
-import { X, MapPin, Calendar, Clock, AlignLeft, Type, Loader2, AlertCircle, Globe, DollarSign, Tag } from 'lucide-react';
+import { X, MapPin, Calendar, Clock, AlignLeft, Type, Loader2, AlertCircle, Globe, DollarSign, Tag, ImagePlus } from 'lucide-react';
 import { useIdentity } from '../identity';
 import { format } from 'date-fns';
+import { resizeImage } from '../utils/resizeImage';
+import { supabase } from '../supabase';
 
 interface Suggestion {
   label: string;
@@ -48,11 +50,18 @@ export default function EditEventModal({ event, onClose, onSave }: Props) {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [selectedCoords, setSelectedCoords] = useState<{ lat: number; lng: number }>({ lat: event.lat, lng: event.lng });
 
+  const [existingImages, setExistingImages] = useState<string[]>(event.images ?? []);
+  const [newFiles, setNewFiles] = useState<File[]>([]);
+  const [newPreviews, setNewPreviews] = useState<string[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const newPreviewsRef = useRef<string[]>([]);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const suggestionsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const todayStr = format(new Date(), 'yyyy-MM-dd');
+  const totalPhotos = existingImages.length + newFiles.length;
 
   useEffect(() => {
     if (suggestionsTimerRef.current) clearTimeout(suggestionsTimerRef.current);
@@ -66,6 +75,43 @@ export default function EditEventModal({ event, onClose, onSave }: Props) {
     return () => { if (suggestionsTimerRef.current) clearTimeout(suggestionsTimerRef.current); };
   }, [query]);
 
+  // Revoke preview URLs that were removed, and keep ref in sync
+  useEffect(() => {
+    const previous = newPreviewsRef.current;
+    const removedUrls = previous.filter((url) => !newPreviews.includes(url));
+    removedUrls.forEach((url) => URL.revokeObjectURL(url));
+    newPreviewsRef.current = newPreviews;
+  }, [newPreviews]);
+
+  // Revoke any remaining preview URLs on unmount
+  useEffect(() => {
+    return () => { newPreviewsRef.current.forEach((url) => URL.revokeObjectURL(url)); };
+  }, []);
+
+  const handleRemoveExisting = (index: number) => {
+    setExistingImages((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleAddFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files: File[] = Array.from(e.target.files ?? []);
+    setNewFiles((prev) => {
+      const remaining = 4 - existingImages.length - prev.length;
+      if (remaining <= 0) return prev;
+      const nextAdd = files.slice(0, remaining);
+      setNewPreviews((prevPreviews) => [
+        ...prevPreviews,
+        ...nextAdd.map((f) => URL.createObjectURL(f)),
+      ]);
+      return [...prev, ...nextAdd];
+    });
+    e.target.value = '';
+  };
+
+  const handleRemoveNew = (index: number) => {
+    setNewFiles((prev) => prev.filter((_, i) => i !== index));
+    setNewPreviews((prev) => prev.filter((_, i) => i !== index));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -77,6 +123,26 @@ export default function EditEventModal({ event, onClose, onSave }: Props) {
     try {
       const token = await getToken();
       if (!token) throw new Error('Session expired. Please sign in again.');
+
+      // Upload new photos
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      const newUrls: string[] = [];
+      if (newFiles.length > 0 && currentUser) {
+        for (let i = 0; i < newFiles.length; i++) {
+          const blob = await resizeImage(newFiles[i]);
+          const path = `${currentUser.id}/${event.id}/${Date.now()}_${i}.jpg`;
+          const { error: uploadErr } = await supabase.storage
+            .from('sale-images')
+            .upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+          if (!uploadErr) {
+            const { data: { publicUrl } } = supabase.storage.from('sale-images').getPublicUrl(path);
+            newUrls.push(publicUrl);
+          }
+        }
+      }
+
+      const finalImages = [...existingImages, ...newUrls];
+
       const res = await fetch(`/.netlify/functions/events?id=${event.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -85,7 +151,7 @@ export default function EditEventModal({ event, onClose, onSave }: Props) {
           lat: selectedCoords.lat, lng: selectedCoords.lng,
           startDate, endDate: endDate || startDate,
           startTime, endTime, category, websiteUrl, cost,
-          images: event.images ?? [],
+          images: finalImages,
         }),
       });
       if (!res.ok) {
@@ -186,7 +252,7 @@ export default function EditEventModal({ event, onClose, onSave }: Props) {
               <label className="block text-sm font-medium text-zinc-700 mb-1">Start Date</label>
               <div className="relative">
                 <Calendar className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400 pointer-events-none" />
-                <input type="date" required min={todayStr} value={startDate}
+                <input type="date" required value={startDate}
                   onChange={(e) => { setStartDate(e.target.value); if (!endDate) setEndDate(e.target.value); }}
                   className="pl-9 block w-full border border-zinc-300 rounded-md py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm" />
               </div>
@@ -195,7 +261,7 @@ export default function EditEventModal({ event, onClose, onSave }: Props) {
               <label className="block text-sm font-medium text-zinc-700 mb-1">End Date</label>
               <div className="relative">
                 <Calendar className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400 pointer-events-none" />
-                <input type="date" min={startDate || todayStr} value={endDate}
+                <input type="date" min={startDate || ''} value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
                   className="pl-9 block w-full border border-zinc-300 rounded-md py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm" />
               </div>
@@ -244,6 +310,56 @@ export default function EditEventModal({ event, onClose, onSave }: Props) {
               <input type="text" value={cost} onChange={(e) => setCost(e.target.value)}
                 className="pl-9 block w-full border border-zinc-300 rounded-md py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm"
                 placeholder="Free, $10..." />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">
+              Photos <span className="text-zinc-400 font-normal">(up to 4 total)</span>
+            </label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={handleAddFiles}
+            />
+            <div className="flex flex-wrap gap-2">
+              {existingImages.map((url, i) => (
+                <div key={url} className="relative w-20 h-20 rounded-lg overflow-hidden border border-zinc-200 flex-shrink-0">
+                  <img src={url} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveExisting(i)}
+                    className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-0.5 hover:bg-black/80"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+              {newPreviews.map((src, i) => (
+                <div key={src} className="relative w-20 h-20 rounded-lg overflow-hidden border border-zinc-200 flex-shrink-0">
+                  <img src={src} alt={`New photo ${i + 1}`} className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveNew(i)}
+                    className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-0.5 hover:bg-black/80"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+              {totalPhotos < 4 && (
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-20 h-20 rounded-lg border-2 border-dashed border-zinc-300 hover:border-zinc-400 flex flex-col items-center justify-center gap-1 text-zinc-400 hover:text-zinc-500 transition-colors flex-shrink-0"
+                >
+                  <ImagePlus className="w-5 h-5" />
+                  <span className="text-xs">Add</span>
+                </button>
+              )}
             </div>
           </div>
 

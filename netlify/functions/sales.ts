@@ -27,6 +27,8 @@ export interface GarageSale {
 
 const EXPECTED_HEADERS = ['id', 'title', 'description', 'address', 'lat', 'lng', 'startDate', 'endDate', 'startTime', 'endTime', 'createdAt', 'images', 'userId', 'liveStatus', 'approved', 'approvalNotes', 'zip'];
 
+const SHEET_TITLE = 'Sheet1';
+
 // --- Auth helpers ---
 
 function extractBearer(event: HandlerEvent): string | null {
@@ -68,16 +70,20 @@ async function initGoogleSheets() {
     const doc = new GoogleSpreadsheet(sheetId, serviceAccountAuth);
     await doc.loadInfo();
 
-    // Ensure the sheet has the correct headers
-    const sheet = doc.sheetsByIndex[0];
-    await sheet.loadHeaderRow();
-    const currentHeaders = sheet.headerValues;
-    const hasCorrectHeaders = EXPECTED_HEADERS.every((h) =>
-      currentHeaders.includes(h)
-    );
-    if (!hasCorrectHeaders) {
-      console.log('Setting up correct sheet headers. Current:', currentHeaders);
-      await sheet.setHeaderRow(EXPECTED_HEADERS);
+    // Ensure the sheet exists and has the correct headers
+    let sheet = doc.sheetsByTitle[SHEET_TITLE];
+    if (!sheet) {
+      sheet = await doc.addSheet({ title: SHEET_TITLE, headerValues: EXPECTED_HEADERS });
+    } else {
+      await sheet.loadHeaderRow();
+      const currentHeaders = sheet.headerValues;
+      const hasCorrectHeaders = EXPECTED_HEADERS.every((h) =>
+        currentHeaders.includes(h)
+      );
+      if (!hasCorrectHeaders) {
+        console.log('Setting up correct sheet headers. Current:', currentHeaders);
+        await sheet.setHeaderRow(EXPECTED_HEADERS);
+      }
     }
 
     return doc;
@@ -85,6 +91,10 @@ async function initGoogleSheets() {
     console.error('Failed to initialize Google Sheets:', error);
     return null;
   }
+}
+
+function getSalesSheet(doc: GoogleSpreadsheet) {
+  return doc.sheetsByTitle[SHEET_TITLE];
 }
 
 async function findRowById(sheet: any, id: string) {
@@ -170,10 +180,14 @@ function rowToSale(row: any): GarageSale {
 
 async function getSales(): Promise<GarageSale[]> {
   const sheetDoc = await initGoogleSheets();
-  if (!sheetDoc) return createMockSales();
+  if (!sheetDoc) {
+    if (process.env.ALLOW_MOCK_DATA === '1') return createMockSales();
+    console.error('Google Sheets unavailable and mock data disabled');
+    return [];
+  }
 
   try {
-    const sheet = sheetDoc.sheetsByIndex[0];
+    const sheet = getSalesSheet(sheetDoc);
     const rows = await sheet.getRows();
     return rows.filter((row) => row.get('approved') === 'y').map((row) => {
       const { approvalNotes: _approvalNotes, ...publicSale } = rowToSale(row);
@@ -181,7 +195,8 @@ async function getSales(): Promise<GarageSale[]> {
     });
   } catch (error) {
     console.error('Error fetching sales:', error);
-    return createMockSales();
+    if (process.env.ALLOW_MOCK_DATA === '1') return createMockSales();
+    return [];
   }
 }
 
@@ -190,7 +205,7 @@ async function getMyListings(userId: string): Promise<GarageSale[]> {
   if (!sheetDoc) return [];
 
   try {
-    const sheet = sheetDoc.sheetsByIndex[0];
+    const sheet = getSalesSheet(sheetDoc);
     const rows = await sheet.getRows();
     return rows.filter((row) => row.get('userId') === userId).map(rowToSale);
   } catch (error) {
@@ -319,7 +334,7 @@ async function saveSale(sale: GarageSale, sheetDoc: Awaited<ReturnType<typeof in
     throw new Error('Google Sheets is not configured. Cannot save listing.');
   }
 
-  const sheet = sheetDoc.sheetsByIndex[0];
+  const sheet = getSalesSheet(sheetDoc);
   await sheet.addRow(
     { ...sale, images: JSON.stringify(sale.images ?? []) } as any,
     { raw: true } as any
@@ -395,7 +410,7 @@ const handler: Handler = async (event) => {
       if (!sheetDoc) {
         return { statusCode: 503, body: 'Sheet unavailable' };
       }
-      const limited = await isRateLimited(sheetDoc.sheetsByIndex[0], user.id);
+      const limited = await isRateLimited(getSalesSheet(sheetDoc), user.id);
       if (limited) {
         return { statusCode: 429, body: 'You have submitted too many listings today. Please try again tomorrow.' };
       }
@@ -464,7 +479,7 @@ const handler: Handler = async (event) => {
       const sheetDoc = await initGoogleSheets();
       if (!sheetDoc) return { statusCode: 503, body: 'Sheet unavailable' };
 
-      const sheet = sheetDoc.sheetsByIndex[0];
+      const sheet = getSalesSheet(sheetDoc);
       const row = await findRowById(sheet, id);
       if (!row) return { statusCode: 404, body: 'Sale not found' };
       if (row.get('userId') !== user.id) return { statusCode: 403, body: 'Forbidden' };
@@ -534,7 +549,7 @@ const handler: Handler = async (event) => {
       const sheetDoc = await initGoogleSheets();
       if (!sheetDoc) return { statusCode: 503, body: 'Sheet unavailable' };
 
-      const sheet = sheetDoc.sheetsByIndex[0];
+      const sheet = getSalesSheet(sheetDoc);
       const row = await findRowById(sheet, id);
       if (!row) return { statusCode: 404, body: 'Sale not found' };
       if (row.get('userId') !== user.id) return { statusCode: 403, body: 'Forbidden' };
@@ -566,7 +581,7 @@ const handler: Handler = async (event) => {
       const sheetDoc = await initGoogleSheets();
       if (!sheetDoc) return { statusCode: 503, body: 'Sheet unavailable' };
 
-      const sheet = sheetDoc.sheetsByIndex[0];
+      const sheet = getSalesSheet(sheetDoc);
       const row = await findRowById(sheet, id);
       if (!row) return { statusCode: 404, body: 'Sale not found' };
       if (row.get('userId') !== user.id) return { statusCode: 403, body: 'Forbidden' };

@@ -43,7 +43,8 @@ export function useSavedSales() {
         const { error } = await supabase
           .from('saved_sales')
           .delete()
-          .eq('sale_id', saleId);
+          .eq('sale_id', saleId)
+          .eq('user_id', user.id);
         if (error) {
           console.error('Failed to remove saved sale', error);
           setSavedIds((prev) => { const next = new Set(prev); next.add(saleId); return next; });

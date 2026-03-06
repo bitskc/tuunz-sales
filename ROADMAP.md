@@ -1,25 +1,37 @@
-# Tuunz Garage Sales — Roadmap
+# Tuunz Platform — Roadmap
 
 ## Completed
-- [x] Mobile bottom navigation bar
-- [x] Saved addresses for repeat posters (Supabase-backed, syncs across devices)
+- [x] Garage sales: map, card, and list views with filtering
+- [x] Supabase auth (magic link)
+- [x] Saved addresses (Supabase-backed, cross-device)
+- [x] Saved sales with route planner
+- [x] Shareable sale links and collections
+- [x] Live Pulse status for sales
+- [x] Approval workflow with admin email notifications
+- [x] ZIP code grouping
+- [x] Events: card, table, and map views with categories
+- [x] Event posting with image upload
+- [x] My Events with edit and delete
+- [x] Host-aware navigation (events.tuunz.com vs sales.tuunz.com)
+- [x] DRY cleanup (shared event/leaflet/location utilities)
+- [x] Backend hardening (sheet tab naming, mock data gating)
+- [x] Event detail page with sharing
+- [x] Saved events (Supabase-backed)
+- [x] Photo editing in event edit modal
+- [x] Event date filters on map view
+- [x] Fix internal SPA links
 
-## Planned
+## Planned — Events
+- [ ] Event collections (shareable sets)
+- [ ] Event route planner
 
-### AI Auto-Fill from Photos
-Upload sale photos and let Gemini generate the title and description automatically. Eliminates the biggest friction point in posting — writing a compelling listing. `@google/genai` is already installed.
+## Planned — Garage Sales
+- [ ] AI auto-fill from photos (Gemini)
+- [ ] Recurring sales (auto-relist)
+- [ ] Notification alerts (new sales in area)
+- [ ] Seller ratings & reviews
+- [ ] Bulk image upload with drag-and-drop reorder
 
-### Social Sharing
-One-tap share buttons (native share sheet on mobile, copy-link fallback) so sellers can post their Tuunz listing to Facebook Marketplace groups, Nextdoor, and text threads.
-
-### Recurring Sales
-Let sellers mark a sale as recurring (e.g., "every Saturday") so it auto-relists without re-posting.
-
-### Notification Alerts
-Email or push notifications when a new sale is posted within a user's saved city/radius.
-
-### Seller Ratings & Reviews
-After a sale ends, buyers can leave a quick star rating and optional comment. Builds trust and encourages quality listings.
-
-### Bulk Image Upload with Drag-and-Drop Reorder
-Improve the photo upload UX with drag-and-drop ordering and a gallery preview.
+## Planned — Platform
+- [ ] Unified search across sales and events
+- [ ] Progressive Web App (offline + install prompt)

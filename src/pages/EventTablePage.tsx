@@ -1,67 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
-import { endOfDay, isBefore, isAfter, isValid, parseISO } from 'date-fns';
+import { Link } from 'react-router-dom';
 import { Event, EventFilters, EVENT_CATEGORIES } from '../types';
-import { Navigation, ChevronUp, ChevronDown, ArrowUpDown, MapPin, Calendar, Clock, ExternalLink, Tag, DollarSign } from 'lucide-react';
+import { Navigation, ChevronUp, ChevronDown, ArrowUpDown, MapPin, Calendar, Clock, ExternalLink, Tag, DollarSign, Heart } from 'lucide-react';
 import { setPageSeo } from '../utils/seo';
-import { extractZip } from '../utils/sales';
+import { extractZip } from '../utils/location';
+import { formatEventDateRange, eventTimeDisplay, isEventUpcoming, eventMatchesFilters } from '../utils/events';
+import { useIdentity } from '../identity';
+import { useSavedEvents } from '../hooks/useSavedEvents';
 
 type SortKey = 'title' | 'startDate' | 'category';
 type SortDir = 'asc' | 'desc';
-
-function formatDateRange(event: Event): string {
-  if (!event.startDate) return 'TBD';
-  const start = parseISO(event.startDate);
-  if (!isValid(start)) return 'TBD';
-  const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  if (!event.endDate || event.endDate === event.startDate) return fmt(start);
-  const end = parseISO(event.endDate);
-  if (!isValid(end)) return fmt(start);
-  return `${fmt(start)} – ${fmt(end)}`;
-}
-
-function formatTime(t: string): string {
-  const [h, m] = t.split(':').map(Number);
-  const ampm = h < 12 ? 'AM' : 'PM';
-  const hour = h % 12 === 0 ? 12 : h % 12;
-  return `${hour}:${String(m).padStart(2, '0')} ${ampm}`;
-}
-
-function timeDisplay(event: Event): string {
-  if (event.startTime && event.endTime) return `${formatTime(event.startTime)} – ${formatTime(event.endTime)}`;
-  if (event.startTime) return formatTime(event.startTime);
-  return '—';
-}
-
-function isEventUpcoming(event: Event): boolean {
-  const endDate = event.endDate || event.startDate;
-  const parsed = parseISO(endDate);
-  return isValid(parsed) ? endOfDay(parsed) >= new Date() : true;
-}
-
-function eventMatchesFilters(event: Event, filters: EventFilters): boolean {
-  const { search, city, zip, category, startDate, endDate } = filters;
-  const haystack = [event.title, event.description, event.address].join(' ').toLowerCase();
-  if (search && !haystack.includes(search.toLowerCase())) return false;
-  if (city && !event.address.toLowerCase().includes(city.toLowerCase())) return false;
-  if (zip && !(event.zip || event.address).toLowerCase().includes(zip.toLowerCase())) return false;
-  if (category && event.category !== category) return false;
-  if (startDate) {
-    const es = parseISO(event.startDate);
-    const fs = parseISO(startDate);
-    if (isValid(es) && isValid(fs) && isBefore(es, fs)) return false;
-  }
-  if (endDate) {
-    const ee = parseISO(event.endDate || event.startDate);
-    const fe = parseISO(endDate);
-    if (isValid(ee) && isValid(fe) && isAfter(ee, fe)) return false;
-  }
-  return true;
-}
 
 export default function EventTablePage() {
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState('');
+  const { user, login } = useIdentity();
+  const { toggleSave, isSaved } = useSavedEvents();
   const [filters, setFilters] = useState<EventFilters>({ search: '', city: '', zip: '', category: '' });
   const [sortKey, setSortKey] = useState<SortKey>('startDate');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
@@ -150,7 +105,7 @@ export default function EventTablePage() {
             {evts.map((event) => (
               <tr key={event.id} className="hover:bg-zinc-50 transition-colors">
                 <td className="px-4 py-3 max-w-xs">
-                  <div className="font-medium text-zinc-900 line-clamp-1">{event.title}</div>
+                  <Link to={`/events/${event.id}`} className="font-medium text-zinc-900 line-clamp-1 hover:underline">{event.title}</Link>
                   <div className="text-zinc-500 text-xs line-clamp-1 mt-0.5">{event.description}</div>
                 </td>
                 <td className="px-4 py-3">
@@ -164,13 +119,13 @@ export default function EventTablePage() {
                 <td className="px-4 py-3 whitespace-nowrap">
                   <div className="flex items-center gap-1.5 text-zinc-700">
                     <Calendar className="w-3.5 h-3.5 flex-shrink-0 text-zinc-400" />
-                    {formatDateRange(event)}
+                    {formatEventDateRange(event)}
                   </div>
                 </td>
                 <td className="px-4 py-3 whitespace-nowrap hidden md:table-cell">
                   <div className="flex items-center gap-1.5 text-zinc-500">
                     <Clock className="w-3.5 h-3.5 flex-shrink-0" />
-                    {timeDisplay(event)}
+                    {eventTimeDisplay(event, '—')}
                   </div>
                 </td>
                 <td className="px-4 py-3 hidden lg:table-cell">
@@ -209,6 +164,14 @@ export default function EventTablePage() {
                         <ExternalLink className="w-4 h-4" />
                       </a>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => user ? toggleSave(event.id) : login()}
+                      className="p-1.5 rounded-md hover:bg-zinc-100 transition-colors"
+                      title={isSaved(event.id) ? 'Remove from saved' : 'Save event'}
+                    >
+                      <Heart className={`w-4 h-4 ${isSaved(event.id) ? 'fill-red-500 text-red-500' : 'text-zinc-300 hover:text-red-400'}`} />
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -269,16 +232,16 @@ export default function EventTablePage() {
                 className="w-full px-3 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm"
               />
             </div>
+            <label className="inline-flex items-center gap-2 cursor-pointer select-none w-fit self-center">
+              <input
+                type="checkbox"
+                checked={groupByZip}
+                onChange={(e) => setGroupByZip(e.target.checked)}
+                className="w-4 h-4 rounded border-zinc-300 text-zinc-900 focus:ring-zinc-900"
+              />
+              <span className="text-sm text-zinc-600">Group by ZIP code</span>
+            </label>
           </div>
-          <label className="inline-flex items-center gap-2 cursor-pointer select-none w-fit">
-            <input
-              type="checkbox"
-              checked={groupByZip}
-              onChange={(e) => setGroupByZip(e.target.checked)}
-              className="w-4 h-4 rounded border-zinc-300 text-zinc-900 focus:ring-zinc-900"
-            />
-            <span className="text-sm text-zinc-600">Group by ZIP code</span>
-          </label>
         </div>
 
         {loading ? (

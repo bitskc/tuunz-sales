@@ -197,7 +197,11 @@ function createMockEvents(): Event[] {
 
 async function getEvents(): Promise<Event[]> {
   const sheetDoc = await initGoogleSheets();
-  if (!sheetDoc) return createMockEvents();
+  if (!sheetDoc) {
+    if (process.env.ALLOW_MOCK_DATA === '1') return createMockEvents();
+    console.error('Google Sheets unavailable and mock data disabled');
+    return [];
+  }
 
   try {
     const sheet = getEventsSheet(sheetDoc);
@@ -208,7 +212,8 @@ async function getEvents(): Promise<Event[]> {
     });
   } catch (error) {
     console.error('Error fetching events:', error);
-    return createMockEvents();
+    if (process.env.ALLOW_MOCK_DATA === '1') return createMockEvents();
+    return [];
   }
 }
 

@@ -1,69 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
-import { endOfDay, isBefore, isAfter, isValid, parseISO } from 'date-fns';
 import { Event, EventFilters, EVENT_CATEGORIES } from '../types';
-import { MapPin, Navigation, Filter, ExternalLink, Tag } from 'lucide-react';
-import L from 'leaflet';
+import { MapPin, Navigation, Filter, ExternalLink, Tag, Heart } from 'lucide-react';
 import { setPageSeo } from '../utils/seo';
+import { ensureLeafletIcons } from '../utils/leaflet';
+import { formatEventDateRange, eventTimeDisplay, isEventUpcoming, eventMatchesFilters } from '../utils/events';
+import { useIdentity } from '../identity';
+import { useSavedEvents } from '../hooks/useSavedEvents';
 
-// Fix for default marker icons in react-leaflet
-delete (L.Icon.Default.prototype as any)._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
-  iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
-  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
-});
-
-function formatDateRange(event: Event): string {
-  if (!event.startDate) return 'TBD';
-  const start = parseISO(event.startDate);
-  if (!isValid(start)) return 'TBD';
-  const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  if (!event.endDate || event.endDate === event.startDate) return fmt(start);
-  const end = parseISO(event.endDate);
-  if (!isValid(end)) return fmt(start);
-  return `${fmt(start)} – ${fmt(end)}`;
-}
-
-function formatTime(t: string): string {
-  const [h, m] = t.split(':').map(Number);
-  const ampm = h < 12 ? 'AM' : 'PM';
-  const hour = h % 12 === 0 ? 12 : h % 12;
-  return `${hour}:${String(m).padStart(2, '0')} ${ampm}`;
-}
-
-function timeDisplay(event: Event): string {
-  if (event.startTime && event.endTime) return `${formatTime(event.startTime)} – ${formatTime(event.endTime)}`;
-  if (event.startTime) return formatTime(event.startTime);
-  return 'Time TBD';
-}
-
-function isEventUpcoming(event: Event): boolean {
-  const endDate = event.endDate || event.startDate;
-  const parsed = parseISO(endDate);
-  return isValid(parsed) ? endOfDay(parsed) >= new Date() : true;
-}
-
-function eventMatchesFilters(event: Event, filters: EventFilters): boolean {
-  const { search, city, zip, category, startDate, endDate } = filters;
-  const haystack = [event.title, event.description, event.address].join(' ').toLowerCase();
-  if (search && !haystack.includes(search.toLowerCase())) return false;
-  if (city && !event.address.toLowerCase().includes(city.toLowerCase())) return false;
-  if (zip && !(event.zip || event.address).toLowerCase().includes(zip.toLowerCase())) return false;
-  if (category && event.category !== category) return false;
-  if (startDate) {
-    const es = parseISO(event.startDate);
-    const fs = parseISO(startDate);
-    if (isValid(es) && isValid(fs) && isBefore(es, fs)) return false;
-  }
-  if (endDate) {
-    const ee = parseISO(event.endDate || event.startDate);
-    const fe = parseISO(endDate);
-    if (isValid(ee) && isValid(fe) && isAfter(ee, fe)) return false;
-  }
-  return true;
-}
+ensureLeafletIcons();
 
 function MapClickHandler() {
   const map = useMapEvents({ click() { map.closePopup(); } });
@@ -76,6 +23,8 @@ export default function EventMapPage() {
   const [fetchError, setFetchError] = useState('');
   const [filters, setFilters] = useState<EventFilters>({ search: '', city: '', zip: '', category: '' });
   const [showFilters, setShowFilters] = useState(false);
+  const { user, login } = useIdentity();
+  const { toggleSave, isSaved } = useSavedEvents();
 
   useEffect(() => {
     setPageSeo('Events Map', 'Explore local events on the map.', '/events/map');
@@ -154,6 +103,18 @@ export default function EventMapPage() {
                 <option value="">All categories</option>
                 {EVENT_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
+              <input
+                type="date"
+                value={filters.startDate || ''}
+                onChange={(e) => setFilter('startDate', e.target.value)}
+                className="px-2.5 py-1.5 border border-zinc-300 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-zinc-900 w-36"
+              />
+              <input
+                type="date"
+                value={filters.endDate || ''}
+                onChange={(e) => setFilter('endDate', e.target.value)}
+                className="px-2.5 py-1.5 border border-zinc-300 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-zinc-900 w-36"
+              />
             </>
           )}
           <span className="text-xs text-zinc-400 ml-auto">{filteredEvents.length} event{filteredEvents.length !== 1 ? 's' : ''}</span>
@@ -200,11 +161,17 @@ export default function EventMapPage() {
                         <MapPin className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
                         <span>{event.address}</span>
                       </div>
-                      <div>{formatDateRange(event)}</div>
-                      <div>{timeDisplay(event)}</div>
+                    <div>{formatEventDateRange(event)}</div>
+                    <div>{eventTimeDisplay(event)}</div>
                       {event.cost && <div>{event.cost}</div>}
                     </div>
                     <div className="flex gap-2">
+                      <Link
+                        to={`/events/${event.id}`}
+                        className="flex-1 flex items-center justify-center gap-1.5 text-xs font-medium border border-zinc-300 text-zinc-700 px-3 py-1.5 rounded-md hover:bg-zinc-50 transition-colors"
+                      >
+                        Details
+                      </Link>
                       <a
                         href={`https://www.google.com/maps/dir/?api=1&destination=${event.lat},${event.lng}`}
                         target="_blank"
@@ -224,6 +191,14 @@ export default function EventMapPage() {
                           <ExternalLink className="w-3 h-3" />
                         </a>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => user ? toggleSave(event.id) : login()}
+                        className="flex items-center justify-center gap-1.5 text-xs font-medium border border-zinc-300 text-zinc-700 px-3 py-1.5 rounded-md hover:bg-zinc-50 transition-colors"
+                        title={isSaved(event.id) ? 'Remove from saved' : 'Save event'}
+                      >
+                        <Heart className={`w-3 h-3 ${isSaved(event.id) ? 'fill-red-500 text-red-500' : ''}`} />
+                      </button>
                     </div>
                   </div>
                 </Popup>

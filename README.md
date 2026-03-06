@@ -1,30 +1,36 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# Tuunz — Garage Sales & Events
 
-# Run and deploy your AI Studio app
+Find and post local garage sales and community events.
 
-This contains everything you need to run your app locally.
-
-View your app in AI Studio: https://ai.studio/apps/c246062c-2569-4783-b3d1-1bdc4f4ff3a3
+- **sales.tuunz.com** — Garage sale listings with map, card, and list views
+- **events.tuunz.com** — Local event listings with categories, photos, and sharing
 
 ## Run Locally
 
-**Prerequisites:** Node.js
+**Prerequisites:** Node.js (see `.nvmrc` for version)
 
-1. Install dependencies:
-   `npm install`
-2. Set local env vars in `.env.local`:
-   - `GEMINI_API_KEY`
-   - `GOOGLE_SERVICE_ACCOUNT_EMAIL` (optional)
-   - `GOOGLE_PRIVATE_KEY` (optional)
-   - `GOOGLE_SPREADSHEET_ID` (optional)
-3. Run with Netlify Functions:
-   `npm run dev`
+1. Install dependencies: `npm install`
+2. Copy `.env.example` to `.env.local` and fill in:
+   - `VITE_SUPABASE_URL` — Supabase project URL
+   - `VITE_SUPABASE_ANON_KEY` — Supabase anon/public key
+   - `SUPABASE_SERVICE_ROLE_KEY` — Supabase service role key (backend only)
+   - `GOOGLE_SERVICE_ACCOUNT_EMAIL` — Google Sheets service account
+   - `GOOGLE_PRIVATE_KEY` — Google Sheets private key
+   - `GOOGLE_SPREADSHEET_ID` — Google Sheets spreadsheet ID
+3. Run with Netlify Dev: `npm run dev`
+
+## Architecture
+
+- **Frontend:** React + Tailwind CSS + Vite
+- **Auth:** Supabase Auth (magic link)
+- **Data:** Google Sheets (via `google-spreadsheet` library)
+- **User data:** Supabase Postgres (saved sales, saved addresses)
+- **Hosting:** Netlify (static site + serverless functions)
+- **Images:** Supabase Storage
+- **Email:** Resend (admin notifications, confirmation emails)
 
 ## Notes
 
-- Posting requires Netlify Identity in deployed environments.
-- If Google Sheets vars are not configured, the app uses active mock data plus in-memory posts.
-- Legacy Express dev server is still available via:
-  `npm run dev:server`
+- Posting requires Supabase authentication.
+- If Google Sheets vars are not configured, the app returns empty results (set `ALLOW_MOCK_DATA=1` for dev mock data).
+- Legacy Express dev server: `npm run dev:server`

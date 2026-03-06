@@ -139,12 +139,12 @@ export default function MyListingsPage() {
           <div className="text-center py-12 bg-white rounded-xl border border-zinc-200">
             <ClipboardList className="w-10 h-10 text-zinc-300 mx-auto mb-3" />
             <p className="text-zinc-500">You haven't posted any sales yet.</p>
-            <a
-              href="/post"
+            <Link
+              to="/post"
               className="inline-block mt-4 bg-zinc-900 text-white px-5 py-2 rounded-md text-sm font-medium hover:bg-zinc-800 transition-colors"
             >
               Post Your First Sale
-            </a>
+            </Link>
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">

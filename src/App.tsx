@@ -19,6 +19,8 @@ import EventTablePage from './pages/EventTablePage';
 import EventMapPage from './pages/EventMapPage';
 import PostEventPage from './pages/PostEventPage';
 import MyEventsPage from './pages/MyEventsPage';
+import EventPage from './pages/EventPage';
+import SavedEventsPage from './pages/SavedEventsPage';
 
 const defaultRoute = window.location.hostname.startsWith('events') ? '/events' : '/table';
 
@@ -42,6 +44,8 @@ export default function App() {
           <Route path="events/map" element={<EventMapPage />} />
           <Route path="events/post" element={<PostEventPage />} />
           <Route path="events/my-events" element={<MyEventsPage />} />
+          <Route path="events/saved" element={<SavedEventsPage />} />
+          <Route path="events/:id" element={<EventPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

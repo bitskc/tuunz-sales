@@ -37,10 +37,7 @@ function matchesText(haystack: string, needle: string) {
   return haystack.toLowerCase().includes(needle.toLowerCase());
 }
 
-export function extractZip(address: string): string {
-  const match = address.match(/\b(\d{5})(?:-\d{4})?\b/);
-  return match ? match[1] : '';
-}
+export { extractZip } from './location';
 
 export function saleMatchesFilters(sale: GarageSale, filters: SaleFilters) {
   const { search, city, zip, startDate, endDate } = filters;

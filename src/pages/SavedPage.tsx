@@ -6,7 +6,7 @@ import { setPageSeo } from '../utils/seo';
 import { useIdentity } from '../identity';
 import { useSavedSales } from '../hooks/useSavedSales';
 import SaleDetailModal from '../components/SaleDetailModal';
-import { shareCollection } from './CollectionPage';
+import { shareCollection } from '../utils/share';
 
 export default function SavedPage() {
   const [sales, setSales] = useState<GarageSale[]>([]);
