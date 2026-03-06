@@ -6,12 +6,21 @@ import AuthModal from './components/AuthModal';
 // ── Shared-cookie helper for *.tuunz.com email hint ──
 const REF_EMAIL_KEY = 'tuunz-ref-email';
 
-function getRefEmailCookie(): string {
+function getStoredRefEmail(): string {
+  // Try localStorage first (reliable, same-origin)
+  try {
+    const ls = localStorage.getItem(REF_EMAIL_KEY);
+    if (ls) return ls;
+  } catch (_) {}
+  // Fall back to cookie (shared across *.tuunz.com subdomains)
   const match = document.cookie.match(/(?:^|; )tuunz-ref-email=([^;]*)/);
   return match ? decodeURIComponent(match[1]) : '';
 }
 
-function setRefEmailCookie(email: string) {
+function storeRefEmail(email: string) {
+  // localStorage for same-origin reliability
+  try { localStorage.setItem(REF_EMAIL_KEY, email); } catch (_) {}
+  // Cookie for cross-subdomain sharing
   const hostname = window.location.hostname;
   const domain =
     hostname === 'tuunz.com' || hostname.endsWith('.tuunz.com') ? '.tuunz.com' : hostname;
@@ -46,12 +55,12 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
     ? null
     : 'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.';
 
-  // On mount: read ?ref_email= from URL, persist to shared cookie, clean URL
+  // On mount: read ?ref_email= from URL, persist to storage, clean URL
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const urlEmail = params.get('ref_email')?.trim() ?? '';
     if (urlEmail && urlEmail.includes('@')) {
-      setRefEmailCookie(urlEmail);
+      storeRefEmail(urlEmail);
       refEmailRef.current = urlEmail;
       // Remove the param from the URL without reloading
       params.delete('ref_email');
@@ -59,7 +68,7 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
       const newUrl = window.location.pathname + (newSearch ? `?${newSearch}` : '') + window.location.hash;
       window.history.replaceState(null, '', newUrl);
     } else {
-      refEmailRef.current = getRefEmailCookie();
+      refEmailRef.current = getStoredRefEmail();
     }
   }, []);
 
@@ -87,7 +96,9 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
   const login = (prefillEmail?: string) => {
     if (user) return true;
     if (!authEnabled) return false;
-    setModalPrefillEmail(prefillEmail ?? refEmailRef.current ?? '');
+    // Use explicit email, then in-memory ref, then re-read from storage at call time
+    const hint = prefillEmail ?? refEmailRef.current ?? getStoredRefEmail();
+    setModalPrefillEmail(hint);
     setShowModal(true);
     return true;
   };
