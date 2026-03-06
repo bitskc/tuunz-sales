@@ -3,7 +3,14 @@
   publish = "dist"
   functions = "netlify/functions"
 
-# SPA fallback
+# Host-aware routing: fires before static file serving.
+# sales.tuunz.com  → redirects /events/* to events.tuunz.com
+# events.tuunz.com → redirects non-events app paths to sales.tuunz.com
+[[edge_functions]]
+  path = "/*"
+  function = "host-router"
+
+# SPA fallback (runs after the edge function passes the request through)
 [[redirects]]
   from = "/*"
   to = "/index.html"
