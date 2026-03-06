@@ -54,7 +54,7 @@ export default function Layout() {
     <div className="min-h-screen bg-white text-zinc-900 font-sans flex flex-col">
       {/* ────────────────── Top header ────────────────── */}
       <header className="border-b border-zinc-200 sticky top-0 bg-white z-50">
-        <div className="max-w-5xl mx-auto px-4 h-14 sm:h-16 flex items-center justify-between">
+        <div className="w-full px-6 h-14 sm:h-16 flex items-center justify-between">
           {/* Logo */}
           {isEventsHost ? (
             <NavLink to="/events" className="flex items-center gap-2">
@@ -72,26 +72,26 @@ export default function Layout() {
               <>
                 <NavLink to="/events" end className={({ isActive }) => navCls(isActive)}>
                   <CalendarDays className="w-4 h-4" />
-                  <span className="hidden lg:inline">Events</span>
+                  <span>Events</span>
                 </NavLink>
                 <NavLink to="/events/table" className={({ isActive }) => navCls(isActive)}>
                   <TableProperties className="w-4 h-4" />
-                  <span className="hidden lg:inline">List</span>
+                  <span>List</span>
                 </NavLink>
                 <NavLink to="/events/map" className={({ isActive }) => navCls(isActive)}>
                   <Map className="w-4 h-4" />
-                  <span className="hidden lg:inline">Map</span>
+                  <span>Map</span>
                 </NavLink>
                 {user && (
                   <NavLink to="/events/my-events" className={({ isActive }) => navCls(isActive)}>
                     <ClipboardList className="w-4 h-4" />
-                    <span className="hidden lg:inline">My Events</span>
+                    <span>My Events</span>
                   </NavLink>
                 )}
                 {user && (
                   <NavLink to="/events/saved" className={({ isActive }) => navCls(isActive)}>
                     <Heart className="w-4 h-4" />
-                    <span className="hidden lg:inline">Saved</span>
+                    <span>Saved</span>
                   </NavLink>
                 )}
                 <span className="w-px h-5 bg-zinc-200 mx-1" />
@@ -109,7 +109,7 @@ export default function Layout() {
                   className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
                 >
                   <Mail className="w-4 h-4" />
-                  <span className="hidden lg:inline">Newsletter</span>
+                  <span>Newsletter</span>
                 </a>
                 <NavLink
                   to="/events/post"
@@ -129,32 +129,32 @@ export default function Layout() {
               <>
                 <NavLink to="/map" className={({ isActive }) => navCls(isActive)}>
                   <Map className="w-4 h-4" />
-                  <span className="hidden lg:inline">Map</span>
+                  <span>Map</span>
                 </NavLink>
                 <NavLink to="/cards" className={({ isActive }) => navCls(isActive)}>
                   <LayoutGrid className="w-4 h-4" />
-                  <span className="hidden lg:inline">Cards</span>
+                  <span>Cards</span>
                 </NavLink>
                 <NavLink to="/table" className={({ isActive }) => navCls(isActive)}>
                   <TableProperties className="w-4 h-4" />
-                  <span className="hidden lg:inline">List</span>
+                  <span>List</span>
                 </NavLink>
                 {user && (
                   <NavLink to="/saved" className={({ isActive }) => navCls(isActive)}>
                     <Bookmark className="w-4 h-4" />
-                    <span className="hidden lg:inline">Saved</span>
+                    <span>Saved</span>
                   </NavLink>
                 )}
                 {user && (
                   <NavLink to="/route" className={({ isActive }) => navCls(isActive)}>
                     <RouteIcon className="w-4 h-4" />
-                    <span className="hidden lg:inline">Route</span>
+                    <span>Route</span>
                   </NavLink>
                 )}
                 {user && (
                   <NavLink to="/my-listings" className={({ isActive }) => navCls(isActive)}>
                     <ClipboardList className="w-4 h-4" />
-                    <span className="hidden lg:inline">My Sales</span>
+                    <span>My Sales</span>
                   </NavLink>
                 )}
                 {/* Cross-link to events site */}
@@ -173,7 +173,7 @@ export default function Layout() {
                   className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
                 >
                   <Mail className="w-4 h-4" />
-                  <span className="hidden lg:inline">Newsletter</span>
+                  <span>Newsletter</span>
                 </a>
                 <NavLink
                   to="/post"
@@ -198,9 +198,9 @@ export default function Layout() {
             >
               {user ? <LogOut className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
               {user ? (
-                <span className="hidden lg:inline max-w-[120px] truncate">{user.email}</span>
+                <span className="max-w-[120px] truncate">{user.email}</span>
               ) : (
-                <span className="hidden lg:inline">Login</span>
+                <span>Login</span>
               )}
             </button>
           </nav>
@@ -223,7 +223,7 @@ export default function Layout() {
           </div>
         </div>
         <div className="border-t border-zinc-100">
-          <p className="max-w-5xl mx-auto px-4 py-2 text-xs sm:text-sm text-zinc-600">
+          <p className="px-6 py-2 text-xs sm:text-sm text-zinc-600">
             {isEventsHost
               ? <>Discover local events, post your own, and help your community find what's happening on <span className="font-semibold text-zinc-900">tuunz.com</span>.</>
               : <>Search local garage sales, post your own, and invite friends to list on <span className="font-semibold text-zinc-900">tuunz.com</span>. The more people who post, the better Tuunz works for everyone.</>
