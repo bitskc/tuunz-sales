@@ -72,26 +72,26 @@ export default function Layout() {
               <>
                 <NavLink to="/events" end className={({ isActive }) => navCls(isActive)}>
                   <CalendarDays className="w-4 h-4" />
-                  <span>Events</span>
+                  <span className="hidden lg:inline">Events</span>
                 </NavLink>
                 <NavLink to="/events/table" className={({ isActive }) => navCls(isActive)}>
                   <TableProperties className="w-4 h-4" />
-                  <span>List</span>
+                  <span className="hidden lg:inline">List</span>
                 </NavLink>
                 <NavLink to="/events/map" className={({ isActive }) => navCls(isActive)}>
                   <Map className="w-4 h-4" />
-                  <span>Map</span>
+                  <span className="hidden lg:inline">Map</span>
                 </NavLink>
                 {user && (
                   <NavLink to="/events/my-events" className={({ isActive }) => navCls(isActive)}>
                     <ClipboardList className="w-4 h-4" />
-                    <span>My Events</span>
+                    <span className="hidden lg:inline">My Events</span>
                   </NavLink>
                 )}
                 {user && (
                   <NavLink to="/events/saved" className={({ isActive }) => navCls(isActive)}>
                     <Heart className="w-4 h-4" />
-                    <span>Saved</span>
+                    <span className="hidden lg:inline">Saved</span>
                   </NavLink>
                 )}
                 <span className="w-px h-5 bg-zinc-200 mx-1" />
@@ -109,7 +109,7 @@ export default function Layout() {
                   className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
                 >
                   <Mail className="w-4 h-4" />
-                  <span>Newsletter</span>
+                  <span className="hidden lg:inline">Newsletter</span>
                 </a>
                 <NavLink
                   to="/events/post"
@@ -129,32 +129,32 @@ export default function Layout() {
               <>
                 <NavLink to="/map" className={({ isActive }) => navCls(isActive)}>
                   <Map className="w-4 h-4" />
-                  <span>Map</span>
+                  <span className="hidden lg:inline">Map</span>
                 </NavLink>
                 <NavLink to="/cards" className={({ isActive }) => navCls(isActive)}>
                   <LayoutGrid className="w-4 h-4" />
-                  <span>Cards</span>
+                  <span className="hidden lg:inline">Cards</span>
                 </NavLink>
                 <NavLink to="/table" className={({ isActive }) => navCls(isActive)}>
                   <TableProperties className="w-4 h-4" />
-                  <span>List</span>
+                  <span className="hidden lg:inline">List</span>
                 </NavLink>
                 {user && (
                   <NavLink to="/saved" className={({ isActive }) => navCls(isActive)}>
                     <Bookmark className="w-4 h-4" />
-                    <span>Saved</span>
+                    <span className="hidden lg:inline">Saved</span>
                   </NavLink>
                 )}
                 {user && (
                   <NavLink to="/route" className={({ isActive }) => navCls(isActive)}>
                     <RouteIcon className="w-4 h-4" />
-                    <span>Route</span>
+                    <span className="hidden lg:inline">Route</span>
                   </NavLink>
                 )}
                 {user && (
                   <NavLink to="/my-listings" className={({ isActive }) => navCls(isActive)}>
                     <ClipboardList className="w-4 h-4" />
-                    <span>My Sales</span>
+                    <span className="hidden lg:inline">My Sales</span>
                   </NavLink>
                 )}
                 {/* Cross-link to events site */}
@@ -173,7 +173,7 @@ export default function Layout() {
                   className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
                 >
                   <Mail className="w-4 h-4" />
-                  <span>Newsletter</span>
+                  <span className="hidden lg:inline">Newsletter</span>
                 </a>
                 <NavLink
                   to="/post"
@@ -198,9 +198,9 @@ export default function Layout() {
             >
               {user ? <LogOut className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
               {user ? (
-                <span className="max-w-[120px] truncate">{user.email}</span>
+                <span className="hidden lg:inline max-w-[120px] truncate">{user.email}</span>
               ) : (
-                <span>Login</span>
+                <span className="hidden lg:inline">Login</span>
               )}
             </button>
           </nav>
