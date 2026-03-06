@@ -54,7 +54,7 @@ export default function Layout() {
     <div className="min-h-screen bg-white text-zinc-900 font-sans flex flex-col">
       {/* ────────────────── Top header ────────────────── */}
       <header className="border-b border-zinc-200 sticky top-0 bg-white z-50">
-        <div className="w-full px-6 h-14 sm:h-16 flex items-center justify-between">
+        <div className="w-full max-w-screen-2xl mx-auto px-6 h-14 sm:h-16 flex items-center justify-between">
           {/* Logo */}
           {isEventsHost ? (
             <NavLink to="/events" className="flex items-center gap-2">
@@ -223,7 +223,7 @@ export default function Layout() {
           </div>
         </div>
         <div className="border-t border-zinc-100">
-          <p className="px-6 py-2 text-xs sm:text-sm text-zinc-600">
+          <p className="w-full max-w-screen-2xl mx-auto px-6 py-2 text-xs sm:text-sm text-zinc-600">
             {isEventsHost
               ? <>Discover local events, post your own, and help your community find what's happening on <span className="font-semibold text-zinc-900">tuunz.com</span>.</>
               : <>Search local garage sales, post your own, and invite friends to list on <span className="font-semibold text-zinc-900">tuunz.com</span>. The more people who post, the better Tuunz works for everyone.</>
