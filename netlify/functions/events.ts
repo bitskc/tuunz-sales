@@ -270,7 +270,7 @@ async function sendConfirmationEmail(email: string, event: Event) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${resendKey}` },
       body: JSON.stringify({
-        from: 'Tuunz <noreply@tuunz.com>',
+        from: 'Tuunz <noreply@email.tuunz.com>',
         to: email,
         subject: 'Your event has been submitted!',
         html: `
@@ -305,7 +305,7 @@ async function sendAdminNotification(submitterEmail: string, event: Event, clien
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${resendKey}` },
       body: JSON.stringify({
-        from: 'Tuunz <noreply@tuunz.com>',
+        from: 'Tuunz <noreply@email.tuunz.com>',
         to: adminEmails,
         subject: `New event pending approval: ${event.title}`,
         html: `

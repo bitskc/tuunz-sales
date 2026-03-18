@@ -267,26 +267,23 @@ export default function PostEventPage() {
     }
   }, [user, authReady]);
 
-  if (submitted) {
-    return (
-      <div className="flex-1 bg-zinc-50 flex items-center justify-center py-12">
-        <div className="text-center max-w-md mx-auto px-4">
-          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <CheckCircle2 className="w-9 h-9 text-green-600" />
-          </div>
-          <h2 className="text-2xl font-bold text-zinc-900 mb-2">Event Submitted!</h2>
-          <p className="text-zinc-600 mb-2">Your event is under review. Once approved, it will appear in the listings.</p>
-          <p className="text-zinc-500 text-sm mb-4">Check your email for a confirmation. Redirecting shortly...</p>
-          <Link to="/events" className="inline-block bg-zinc-900 text-white px-5 py-2 rounded-md text-sm font-medium hover:bg-zinc-800 transition-colors">
-            View Events
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="flex-1 bg-zinc-50 py-12">
+      {submitted && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-8 text-center">
+            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <CheckCircle2 className="w-9 h-9 text-green-600" />
+            </div>
+            <h2 className="text-2xl font-bold text-zinc-900 mb-3">Congratulations!</h2>
+            <p className="text-zinc-600 mb-6">Your event has been submitted and will be listed soon!</p>
+            <Link to="/events" className="inline-block bg-zinc-900 text-white px-6 py-2.5 rounded-md text-sm font-medium hover:bg-zinc-800 transition-colors">
+              View Events
+            </Link>
+          </div>
+        </div>
+      )}
+
       <div className="max-w-2xl mx-auto px-4">
         <div className="bg-white rounded-2xl shadow-sm border border-zinc-200 overflow-hidden">
           <div className="p-8 border-b border-zinc-100">
