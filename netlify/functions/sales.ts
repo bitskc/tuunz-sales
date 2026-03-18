@@ -257,7 +257,7 @@ async function sendConfirmationEmail(email: string, sale: GarageSale) {
         Authorization: `Bearer ${resendKey}`,
       },
       body: JSON.stringify({
-        from: 'Tuunz <noreply@tuunz.com>',
+        from: 'Tuunz <noreply@email.tuunz.com>',
         to: email,
         subject: 'Your garage sale listing has been submitted!',
         html: `
@@ -299,7 +299,7 @@ async function sendAdminNotification(submitterEmail: string, sale: GarageSale, c
         Authorization: `Bearer ${resendKey}`,
       },
       body: JSON.stringify({
-        from: 'Tuunz <noreply@tuunz.com>',
+        from: 'Tuunz <noreply@email.tuunz.com>',
         to: adminEmails,
         subject: `New listing pending approval: ${sale.title}`,
         html: `
