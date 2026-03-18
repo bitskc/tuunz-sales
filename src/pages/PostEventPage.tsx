@@ -233,7 +233,6 @@ export default function PostEventPage() {
       await submitEvent(formData, selectedCoords, selectedFiles);
       clearDraft();
       setSubmitted(true);
-      redirectTimerRef.current = setTimeout(() => navigate('/events'), 4000);
     } catch (err: any) {
       console.error(err);
       setError(err.message || 'An unexpected error occurred.');
@@ -267,15 +266,26 @@ export default function PostEventPage() {
     }
   }, [user, authReady]);
 
+  useEffect(() => {
+    if (!submitted) return;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') navigate('/events'); };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [submitted, navigate]);
+
   return (
     <div className="flex-1 bg-zinc-50 py-12">
       {submitted && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" role="dialog" aria-modal="true" aria-labelledby="event-submitted-title">
           <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-8 text-center">
             <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <CheckCircle2 className="w-9 h-9 text-green-600" />
             </div>
-            <h2 className="text-2xl font-bold text-zinc-900 mb-3">Congratulations!</h2>
+            <h2 id="event-submitted-title" className="text-2xl font-bold text-zinc-900 mb-3">Congratulations!</h2>
             <p className="text-zinc-600 mb-6">Your event has been submitted and will be listed soon!</p>
             <Link to="/events" className="inline-block bg-zinc-900 text-white px-6 py-2.5 rounded-md text-sm font-medium hover:bg-zinc-800 transition-colors">
               View Events
