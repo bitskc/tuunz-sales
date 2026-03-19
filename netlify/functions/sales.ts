@@ -195,6 +195,24 @@ async function getSales(): Promise<GarageSale[]> {
   }
 }
 
+function isAdmin(userId: string): boolean {
+  const ids = (process.env.ADMIN_USER_IDS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  return ids.includes(userId);
+}
+
+async function getAllListings(): Promise<GarageSale[]> {
+  const sheetDoc = await initGoogleSheets();
+  if (!sheetDoc) return [];
+  try {
+    const sheet = getSalesSheet(sheetDoc);
+    const rows = await sheet.getRows();
+    return rows.map(rowToSale);
+  } catch (error) {
+    console.error('Error fetching all listings:', error);
+    return [];
+  }
+}
+
 async function getMyListings(userId: string): Promise<GarageSale[]> {
   const sheetDoc = await initGoogleSheets();
   if (!sheetDoc) return [];
@@ -348,6 +366,13 @@ const handler: Handler = async (event) => {
   }
 
   if (event.httpMethod === 'GET') {
+    if (event.queryStringParameters?.admin === 'true') {
+      const token = extractBearer(event);
+      const user = token ? await verifySupabaseToken(token) : null;
+      if (!user || !isAdmin(user.id)) return { statusCode: 403, body: 'Forbidden' };
+      const listings = await getAllListings();
+      return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(listings) };
+    }
     if (event.queryStringParameters?.mine === 'true') {
       const token = extractBearer(event);
       const user = token ? await verifySupabaseToken(token) : null;
@@ -539,6 +564,25 @@ const handler: Handler = async (event) => {
     const id = event.queryStringParameters?.id;
     if (!id) return { statusCode: 400, body: 'Missing sale id' };
     if (!event.body) return { statusCode: 400, body: 'Missing body' };
+
+    // Admin: approve or reject
+    const action = event.queryStringParameters?.action;
+    if (action === 'approve' || action === 'reject') {
+      if (!isAdmin(user.id)) return { statusCode: 403, body: 'Forbidden' };
+      try {
+        const { notes } = JSON.parse(event.body);
+        const sheetDoc = await initGoogleSheets();
+        if (!sheetDoc) return { statusCode: 503, body: 'Sheet unavailable' };
+        const sheet = getSalesSheet(sheetDoc);
+        const row = await findRowById(sheet, id);
+        if (!row) return { statusCode: 404, body: 'Sale not found' };
+        row.assign({ approved: action === 'approve' ? 'y' : 'n', approvalNotes: notes || '' });
+        await row.save({ raw: true } as any);
+        return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ok: true }) };
+      } catch (error: any) {
+        return { statusCode: 500, body: error?.message || 'Failed to update approval' };
+      }
+    }
 
     try {
       const { liveStatus } = JSON.parse(event.body);
