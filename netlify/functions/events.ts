@@ -217,6 +217,24 @@ async function getEvents(): Promise<Event[]> {
   }
 }
 
+function isAdmin(userId: string): boolean {
+  const ids = (process.env.ADMIN_USER_IDS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  return ids.includes(userId);
+}
+
+async function getAllEvents(): Promise<Event[]> {
+  const sheetDoc = await initGoogleSheets();
+  if (!sheetDoc) return [];
+  try {
+    const sheet = getEventsSheet(sheetDoc);
+    const rows = await sheet.getRows();
+    return rows.map(rowToEvent);
+  } catch (error) {
+    console.error('Error fetching all events:', error);
+    return [];
+  }
+}
+
 async function getMyEvents(userId: string): Promise<Event[]> {
   const sheetDoc = await initGoogleSheets();
   if (!sheetDoc) return [];
@@ -343,6 +361,13 @@ const handler: Handler = async (event) => {
   }
 
   if (event.httpMethod === 'GET') {
+    if (event.queryStringParameters?.admin === 'true') {
+      const token = extractBearer(event);
+      const user = token ? await verifySupabaseToken(token) : null;
+      if (!user || !isAdmin(user.id)) return { statusCode: 403, body: 'Forbidden' };
+      const events = await getAllEvents();
+      return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(events) };
+    }
     if (event.queryStringParameters?.mine === 'true') {
       const token = extractBearer(event);
       const user = token ? await verifySupabaseToken(token) : null;
@@ -512,6 +537,37 @@ const handler: Handler = async (event) => {
       console.error('Error updating event:', error);
       return { statusCode: 500, body: error?.message || 'Failed to update event' };
     }
+  }
+
+  if (event.httpMethod === 'PATCH') {
+    const token = extractBearer(event);
+    if (!token) return { statusCode: 401, body: 'Unauthorized' };
+    const user = await verifySupabaseToken(token);
+    if (!user) return { statusCode: 401, body: 'Unauthorized' };
+
+    const id = event.queryStringParameters?.id;
+    if (!id) return { statusCode: 400, body: 'Missing event id' };
+    if (!event.body) return { statusCode: 400, body: 'Missing body' };
+
+    const action = event.queryStringParameters?.action;
+    if (action === 'approve' || action === 'reject') {
+      if (!isAdmin(user.id)) return { statusCode: 403, body: 'Forbidden' };
+      try {
+        const { notes } = JSON.parse(event.body);
+        const sheetDoc = await initGoogleSheets();
+        if (!sheetDoc) return { statusCode: 503, body: 'Sheet unavailable' };
+        const sheet = getEventsSheet(sheetDoc);
+        const row = await findRowById(sheet, id);
+        if (!row) return { statusCode: 404, body: 'Event not found' };
+        row.assign({ approved: action === 'approve' ? 'y' : 'n', approvalNotes: notes || '' });
+        await row.save({ raw: true } as any);
+        return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ok: true }) };
+      } catch (error: any) {
+        return { statusCode: 500, body: error?.message || 'Failed to update approval' };
+      }
+    }
+
+    return { statusCode: 400, body: 'Unknown action' };
   }
 
   if (event.httpMethod === 'DELETE') {
