@@ -228,7 +228,7 @@ async function getAllEvents(): Promise<Event[]> {
   try {
     const sheet = getEventsSheet(sheetDoc);
     const rows = await sheet.getRows();
-    return rows.map(rowToEvent);
+    return rows.filter((row: any) => row.get('id')).map(rowToEvent);
   } catch (error) {
     console.error('Error fetching all events:', error);
     return [];
