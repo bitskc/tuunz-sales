@@ -206,7 +206,7 @@ async function getAllListings(): Promise<GarageSale[]> {
   try {
     const sheet = getSalesSheet(sheetDoc);
     const rows = await sheet.getRows();
-    return rows.map(rowToSale);
+    return rows.filter((row: any) => row.get('id')).map(rowToSale);
   } catch (error) {
     console.error('Error fetching all listings:', error);
     return [];

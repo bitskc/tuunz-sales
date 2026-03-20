@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle, XCircle, Clock, Loader2, AlertCircle, ShieldAlert, MapPin, Calendar, Tag, DollarSign, Globe } from 'lucide-react';
+import { CheckCircle, XCircle, Clock, Loader2, AlertCircle, ShieldAlert, MapPin, Calendar, Tag, DollarSign, Globe, ExternalLink } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useIdentity } from '../identity';
 import { GarageSale, Event } from '../types';
 import { formatDateRange } from '../utils/sales';
@@ -112,6 +113,15 @@ function SaleCard({ sale, onApprove, onReject, actionLoading }: SaleCardProps) {
         <p className="text-xs text-zinc-400">Submitted: {new Date(sale.createdAt).toLocaleString()}</p>
       </div>
       <div className="p-4 border-t border-zinc-100 bg-zinc-50 flex gap-2">
+        <Link
+          to={`/sale/${sale.id}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center justify-center gap-1.5 py-2 px-3 bg-white border border-zinc-300 text-zinc-700 rounded-md text-sm font-medium hover:bg-zinc-50 transition-colors"
+        >
+          <ExternalLink className="w-4 h-4" />
+          View
+        </Link>
         <button
           type="button"
           disabled={busy || sale.approved === 'y'}
@@ -188,6 +198,15 @@ function EventCard({ event, onApprove, onReject, actionLoading }: EventCardProps
         <p className="text-xs text-zinc-400">Submitted: {new Date(event.createdAt).toLocaleString()}</p>
       </div>
       <div className="p-4 border-t border-zinc-100 bg-zinc-50 flex gap-2">
+        <Link
+          to={`/events/${event.id}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center justify-center gap-1.5 py-2 px-3 bg-white border border-zinc-300 text-zinc-700 rounded-md text-sm font-medium hover:bg-zinc-50 transition-colors"
+        >
+          <ExternalLink className="w-4 h-4" />
+          View
+        </Link>
         <button
           type="button"
           disabled={busy || event.approved === 'y'}
