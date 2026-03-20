@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle, XCircle, Clock, Loader2, AlertCircle, ShieldAlert, MapPin, Calendar, Tag, DollarSign, Globe, ExternalLink } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { CheckCircle, XCircle, Clock, Loader2, AlertCircle, ShieldAlert, MapPin, Calendar, Tag, DollarSign, Globe, Eye, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useIdentity } from '../identity';
 import { GarageSale, Event } from '../types';
-import { formatDateRange } from '../utils/sales';
+import { formatDateRange, saleTimeDisplay } from '../utils/sales';
+import SaleDetailModal from '../components/SaleDetailModal';
 
 type Filter = 'pending' | 'approved' | 'rejected' | 'all';
 
@@ -75,10 +75,11 @@ interface SaleCardProps {
   sale: GarageSale;
   onApprove: (id: string) => void;
   onReject: (id: string, title: string) => void;
+  onView: (sale: GarageSale) => void;
   actionLoading: string | null;
 }
 
-function SaleCard({ sale, onApprove, onReject, actionLoading }: SaleCardProps) {
+function SaleCard({ sale, onApprove, onReject, onView, actionLoading }: SaleCardProps) {
   const busy = actionLoading === sale.id;
   return (
     <div className="bg-white rounded-xl border border-zinc-200 overflow-hidden flex flex-col">
@@ -113,15 +114,14 @@ function SaleCard({ sale, onApprove, onReject, actionLoading }: SaleCardProps) {
         <p className="text-xs text-zinc-400">Submitted: {new Date(sale.createdAt).toLocaleString()}</p>
       </div>
       <div className="p-4 border-t border-zinc-100 bg-zinc-50 flex gap-2">
-        <Link
-          to={`/sale/${sale.id}`}
-          target="_blank"
-          rel="noopener noreferrer"
+        <button
+          type="button"
+          onClick={() => onView(sale)}
           className="flex items-center justify-center gap-1.5 py-2 px-3 bg-white border border-zinc-300 text-zinc-700 rounded-md text-sm font-medium hover:bg-zinc-50 transition-colors"
         >
-          <ExternalLink className="w-4 h-4" />
+          <Eye className="w-4 h-4" />
           View
-        </Link>
+        </button>
         <button
           type="button"
           disabled={busy || sale.approved === 'y'}
@@ -145,14 +145,65 @@ function SaleCard({ sale, onApprove, onReject, actionLoading }: SaleCardProps) {
   );
 }
 
+function EventDetailModal({ event, onClose }: { event: Event; onClose: () => void }) {
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const photos = event.images ?? [];
+  const dateRange = event.startDate === event.endDate || !event.endDate
+    ? event.startDate
+    : `${event.startDate} – ${event.endDate}`;
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', handler);
+    document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', handler); document.body.style.overflow = ''; };
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="bg-white w-full sm:max-w-2xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[95dvh] overflow-hidden">
+        {photos.length > 0 ? (
+          <div className="relative bg-black flex-shrink-0">
+            <img src={photos[photoIndex]} alt={`${event.title} photo ${photoIndex + 1}`} className="w-full max-h-72 object-contain" />
+            {photos.length > 1 && (
+              <>
+                <button type="button" onClick={() => setPhotoIndex((i) => (i - 1 + photos.length) % photos.length)} className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 text-white rounded-full p-1.5 hover:bg-black/70"><ChevronLeft className="w-5 h-5" /></button>
+                <button type="button" onClick={() => setPhotoIndex((i) => (i + 1) % photos.length)} className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 text-white rounded-full p-1.5 hover:bg-black/70"><ChevronRight className="w-5 h-5" /></button>
+              </>
+            )}
+            <button type="button" onClick={onClose} className="absolute top-3 right-3 bg-black/50 text-white rounded-full p-1.5 hover:bg-black/70"><X className="w-4 h-4" /></button>
+          </div>
+        ) : (
+          <div className="flex items-center justify-end p-4 border-b border-zinc-100 flex-shrink-0">
+            <button type="button" onClick={onClose} className="p-1.5 rounded-full text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100"><X className="w-5 h-5" /></button>
+          </div>
+        )}
+        <div className="overflow-y-auto flex-1 p-6 space-y-4">
+          <h2 className="text-2xl font-bold text-zinc-900">{event.title}</h2>
+          {event.category && <span className="inline-block bg-zinc-100 text-zinc-600 text-xs font-medium px-2.5 py-1 rounded-full">{event.category}</span>}
+          <p className="text-zinc-600 leading-relaxed">{event.description}</p>
+          <div className="space-y-2 text-sm text-zinc-700">
+            <div className="flex items-start gap-3"><MapPin className="w-4 h-4 mt-0.5 flex-shrink-0 text-zinc-400" /><span>{event.address}</span></div>
+            <div className="flex items-center gap-3"><Calendar className="w-4 h-4 flex-shrink-0 text-zinc-400" /><span>{dateRange}</span></div>
+            {(event.startTime || event.endTime) && <div className="flex items-center gap-3"><Clock className="w-4 h-4 flex-shrink-0 text-zinc-400" /><span>{[event.startTime, event.endTime].filter(Boolean).join(' – ')}</span></div>}
+            {event.cost && <div className="flex items-center gap-3"><DollarSign className="w-4 h-4 flex-shrink-0 text-zinc-400" /><span>{event.cost}</span></div>}
+            {event.websiteUrl && <div className="flex items-center gap-3"><Globe className="w-4 h-4 flex-shrink-0 text-zinc-400" /><a href={event.websiteUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">{event.websiteUrl}</a></div>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 interface EventCardProps {
   event: Event;
   onApprove: (id: string) => void;
   onReject: (id: string, title: string) => void;
+  onView: (event: Event) => void;
   actionLoading: string | null;
 }
 
-function EventCard({ event, onApprove, onReject, actionLoading }: EventCardProps) {
+function EventCard({ event, onApprove, onReject, onView, actionLoading }: EventCardProps) {
   const busy = actionLoading === event.id;
   const dateRange = event.startDate === event.endDate || !event.endDate
     ? event.startDate
@@ -198,15 +249,14 @@ function EventCard({ event, onApprove, onReject, actionLoading }: EventCardProps
         <p className="text-xs text-zinc-400">Submitted: {new Date(event.createdAt).toLocaleString()}</p>
       </div>
       <div className="p-4 border-t border-zinc-100 bg-zinc-50 flex gap-2">
-        <Link
-          to={`/events/${event.id}`}
-          target="_blank"
-          rel="noopener noreferrer"
+        <button
+          type="button"
+          onClick={() => onView(event)}
           className="flex items-center justify-center gap-1.5 py-2 px-3 bg-white border border-zinc-300 text-zinc-700 rounded-md text-sm font-medium hover:bg-zinc-50 transition-colors"
         >
-          <ExternalLink className="w-4 h-4" />
+          <Eye className="w-4 h-4" />
           View
-        </Link>
+        </button>
         <button
           type="button"
           disabled={busy || event.approved === 'y'}
@@ -243,6 +293,8 @@ export default function AdminPage() {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [rejectTarget, setRejectTarget] = useState<{ id: string; title: string; type: 'sale' | 'event' } | null>(null);
   const [rejectLoading, setRejectLoading] = useState(false);
+  const [previewSale, setPreviewSale] = useState<GarageSale | null>(null);
+  const [previewEvent, setPreviewEvent] = useState<Event | null>(null);
 
   const isAdmin = authReady && user && ADMIN_IDS.includes(user.id);
 
@@ -417,6 +469,7 @@ export default function AdminPage() {
                     sale={sale}
                     onApprove={(id) => handleApprove(id, 'sale')}
                     onReject={(id, title) => setRejectTarget({ id, title, type: 'sale' })}
+                    onView={setPreviewSale}
                     actionLoading={actionLoading}
                   />
                 ))
@@ -426,6 +479,7 @@ export default function AdminPage() {
                     event={event}
                     onApprove={(id) => handleApprove(id, 'event')}
                     onReject={(id, title) => setRejectTarget({ id, title, type: 'event' })}
+                    onView={setPreviewEvent}
                     actionLoading={actionLoading}
                   />
                 ))
@@ -441,6 +495,14 @@ export default function AdminPage() {
           onCancel={() => setRejectTarget(null)}
           loading={rejectLoading}
         />
+      )}
+
+      {previewSale && (
+        <SaleDetailModal sale={previewSale} onClose={() => setPreviewSale(null)} />
+      )}
+
+      {previewEvent && (
+        <EventDetailModal event={previewEvent} onClose={() => setPreviewEvent(null)} />
       )}
     </div>
   );
