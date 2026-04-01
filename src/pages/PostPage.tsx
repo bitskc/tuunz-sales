@@ -28,6 +28,7 @@ interface FormDataState {
 interface DraftSubmission {
   formData: FormDataState;
   selectedCoords: { lat: number; lng: number } | null;
+  imageDataUrls?: string[];
 }
 
 const DRAFT_KEY = 'tuunz_post_draft_v1';
@@ -86,8 +87,24 @@ export default function PostPage() {
     endTime: '',
   });
 
-  const saveDraft = (nextForm: FormDataState, nextCoords: { lat: number; lng: number } | null) => {
-    const draft: DraftSubmission = { formData: nextForm, selectedCoords: nextCoords };
+  const saveDraft = async (nextForm: FormDataState, nextCoords: { lat: number; lng: number } | null, files?: File[]) => {
+    const imageDataUrls: string[] = [];
+    if (files && files.length > 0) {
+      for (const file of files) {
+        try {
+          const reader = new FileReader();
+          const dataUrl = await new Promise<string>((resolve, reject) => {
+            reader.onload = () => resolve(reader.result as string);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+          imageDataUrls.push(dataUrl);
+        } catch (e) {
+          console.error('Failed to save image to draft', e);
+        }
+      }
+    }
+    const draft: DraftSubmission = { formData: nextForm, selectedCoords: nextCoords, imageDataUrls };
     localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
   };
 
@@ -108,19 +125,39 @@ export default function PostPage() {
     const raw = localStorage.getItem(DRAFT_KEY);
     if (!raw) return;
 
-    try {
-      const draft = JSON.parse(raw) as DraftSubmission;
-      if (draft?.formData) {
-        setFormData(draft.formData);
-        if (draft.formData.startDate) hadDateBeforeRef.current = true;
+    (async () => {
+      try {
+        const draft = JSON.parse(raw) as DraftSubmission;
+        if (draft?.formData) {
+          setFormData(draft.formData);
+          if (draft.formData.startDate) hadDateBeforeRef.current = true;
+        }
+        if (draft?.selectedCoords) setSelectedCoords(draft.selectedCoords);
+        if (draft?.imageDataUrls && draft.imageDataUrls.length > 0) {
+          const files: File[] = [];
+          const previewUrls: string[] = [];
+          for (let i = 0; i < draft.imageDataUrls.length; i++) {
+            try {
+              const dataUrl = draft.imageDataUrls[i];
+              const response = await fetch(dataUrl);
+              const blob = await response.blob();
+              const file = new File([blob], `image-${i}.jpg`, { type: blob.type });
+              files.push(file);
+              previewUrls.push(URL.createObjectURL(file));
+            } catch (e) {
+              console.error('Failed to restore image', i, e);
+            }
+          }
+          setSelectedFiles(files);
+          setPreviews(previewUrls);
+        }
+        if (localStorage.getItem(PENDING_SUBMIT_KEY) === '1') {
+          setInfo('Saved draft found. Sign in to submit it automatically.');
+        }
+      } catch {
+        localStorage.removeItem(DRAFT_KEY);
       }
-      if (draft?.selectedCoords) setSelectedCoords(draft.selectedCoords);
-      if (localStorage.getItem(PENDING_SUBMIT_KEY) === '1') {
-        setInfo('Saved draft found. Sign in to submit it automatically.');
-      }
-    } catch {
-      localStorage.removeItem(DRAFT_KEY);
-    }
+    })();
   }, []);
 
 
@@ -180,7 +217,7 @@ export default function PostPage() {
     }
 
     setFormData(next);
-    saveDraft(next, selectedCoords);
+    saveDraft(next, selectedCoords, selectedFiles);
   };
 
   const isAddressSaved = selectedCoords && formData.address
@@ -213,7 +250,7 @@ export default function PostPage() {
       if (!next.endTime) next = { ...next, endTime: '14:00' };
     }
     setFormData(next);
-    saveDraft(next, selectedCoords);
+    saveDraft(next, selectedCoords, selectedFiles);
   };
 
   const quickDates = useMemo(() => getQuickDates(), []);
@@ -318,7 +355,7 @@ export default function PostPage() {
     e.preventDefault();
     setError('');
     const draft: DraftSubmission = { formData, selectedCoords };
-    saveDraft(formData, selectedCoords);
+    saveDraft(formData, selectedCoords, selectedFiles);
 
     if (formData.endDate && formData.startDate && formData.endDate < formData.startDate) {
       setError('End date cannot be before start date.');
@@ -332,6 +369,7 @@ export default function PostPage() {
 
     if (!user) {
       localStorage.setItem(PENDING_SUBMIT_KEY, '1');
+      await saveDraft(formData, selectedCoords, selectedFiles);
       const opened = login(prefillEmail);
       if (!opened) {
         setError(authError || 'Login is not available right now.');
@@ -367,29 +405,46 @@ export default function PostPage() {
       return;
     }
 
-    try {
-      const draft = JSON.parse(raw) as DraftSubmission;
-      autoSubmitStartedRef.current = true;
-      setInfo('Logged in. Submitting your saved sale now...');
-      setLoading(true);
-      setError('');
+    (async () => {
+      try {
+        const draft = JSON.parse(raw) as DraftSubmission;
+        autoSubmitStartedRef.current = true;
+        setInfo('Logged in. Submitting your saved sale now...');
+        setLoading(true);
+        setError('');
 
-      submitSale(draft)
-        .then(() => {
-          clearDraft();
-          navigate('/table');
-        })
-        .catch((err: any) => {
-          console.error(err);
-          autoSubmitStartedRef.current = false;
-          setError(err.message || 'Failed to submit your saved sale.');
-          setInfo('Your sale is still saved. You can try submitting again.');
-        })
-        .finally(() => setLoading(false));
-    } catch {
-      autoSubmitStartedRef.current = false;
-      clearDraft();
-    }
+        const filesToUpload: File[] = [];
+        if (draft.imageDataUrls && draft.imageDataUrls.length > 0) {
+          for (let i = 0; i < draft.imageDataUrls.length; i++) {
+            try {
+              const dataUrl = draft.imageDataUrls[i];
+              const response = await fetch(dataUrl);
+              const blob = await response.blob();
+              const file = new File([blob], `image-${i}.jpg`, { type: blob.type });
+              filesToUpload.push(file);
+            } catch (e) {
+              console.error('Failed to restore image for upload', i, e);
+            }
+          }
+        }
+
+        submitSale(draft, filesToUpload)
+          .then(() => {
+            clearDraft();
+            setSubmitted(true);
+          })
+          .catch((err: any) => {
+            console.error(err);
+            autoSubmitStartedRef.current = false;
+            setError(err.message || 'Failed to submit your saved sale.');
+            setInfo('Your sale is still saved. You can try submitting again.');
+          })
+          .finally(() => setLoading(false));
+      } catch {
+        autoSubmitStartedRef.current = false;
+        clearDraft();
+      }
+    })();
   }, [user, authReady, navigate]);
 
   useEffect(() => {
@@ -538,11 +593,13 @@ export default function PostPage() {
                       const remaining = 4 - prev.length;
                       if (remaining <= 0) return prev;
                       const nextAdd = files.slice(0, remaining);
+                      const nextFiles = [...prev, ...nextAdd as File[]];
                       setPreviews((prevPreviews) => [
                         ...prevPreviews,
                         ...nextAdd.map((f) => URL.createObjectURL(f as File)),
                       ]);
-                      return [...prev, ...nextAdd as File[]];
+                      saveDraft(formData, selectedCoords, nextFiles);
+                      return nextFiles;
                     });
                     e.target.value = '';
                   }}
@@ -559,6 +616,7 @@ export default function PostPage() {
                           URL.revokeObjectURL(previews[i]);
                           setSelectedFiles(nextFiles);
                           setPreviews(nextPreviews);
+                          saveDraft(formData, selectedCoords, nextFiles);
                         }}
                         className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-0.5 hover:bg-black/80"
                       >
@@ -606,7 +664,7 @@ export default function PostPage() {
                               setFormData(next);
                               setQuery(a.label);
                               setSelectedCoords({ lat: a.lat, lng: a.lng });
-                              saveDraft(next, { lat: a.lat, lng: a.lng });
+                              saveDraft(next, { lat: a.lat, lng: a.lng }, selectedFiles);
                               setSuggestions([]);
                             }}
                           >
@@ -648,7 +706,7 @@ export default function PostPage() {
                       handleChange(e);
                       setQuery(e.target.value);
                       setSelectedCoords(null);
-                      saveDraft({ ...formData, address: e.target.value }, null);
+                      saveDraft({ ...formData, address: e.target.value }, null, selectedFiles);
                     }}
                     onFocus={() => setAddressFocused(true)}
                     onBlur={() => setTimeout(() => setAddressFocused(false), 200)}
@@ -701,7 +759,7 @@ export default function PostPage() {
                           setFormData(next);
                           setQuery(a.label);
                           setSelectedCoords({ lat: a.lat, lng: a.lng });
-                          saveDraft(next, { lat: a.lat, lng: a.lng });
+                          saveDraft(next, { lat: a.lat, lng: a.lng }, selectedFiles);
                           setSuggestions([]);
                         }}
                       >
@@ -726,7 +784,7 @@ export default function PostPage() {
                         onClick={() => {
                           setFormData((prev) => {
                             const next = { ...prev, address: s.label };
-                            saveDraft(next, { lat: parseFloat(s.lat), lng: parseFloat(s.lon) });
+                            saveDraft(next, { lat: parseFloat(s.lat), lng: parseFloat(s.lon) }, selectedFiles);
                             return next;
                           });
                           setQuery(s.label);

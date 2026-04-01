@@ -27,6 +27,12 @@ interface FormDataState {
   cost: string;
 }
 
+interface DraftSubmission {
+  formData: FormDataState;
+  selectedCoords: { lat: number; lng: number } | null;
+  imageDataUrls?: string[];
+}
+
 const DRAFT_KEY = 'tuunz_post_event_draft_v1';
 const PENDING_SUBMIT_KEY = 'tuunz_post_event_pending_v1';
 
@@ -80,8 +86,25 @@ export default function PostEventPage() {
     cost: '',
   });
 
-  const saveDraft = (nextForm: FormDataState, nextCoords: { lat: number; lng: number } | null) => {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({ formData: nextForm, selectedCoords: nextCoords }));
+  const saveDraft = async (nextForm: FormDataState, nextCoords: { lat: number; lng: number } | null, files?: File[]) => {
+    const imageDataUrls: string[] = [];
+    if (files && files.length > 0) {
+      for (const file of files) {
+        try {
+          const reader = new FileReader();
+          const dataUrl = await new Promise<string>((resolve, reject) => {
+            reader.onload = () => resolve(reader.result as string);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+          imageDataUrls.push(dataUrl);
+        } catch (e) {
+          console.error('Failed to save image to draft', e);
+        }
+      }
+    }
+    const draft: DraftSubmission = { formData: nextForm, selectedCoords: nextCoords, imageDataUrls };
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
   };
 
   const clearDraft = () => {
@@ -93,16 +116,36 @@ export default function PostEventPage() {
     setPageSeo('Post an Event', 'Post your local event on Tuunz and share it with the community.', '/events/post');
     const raw = localStorage.getItem(DRAFT_KEY);
     if (!raw) return;
-    try {
-      const draft = JSON.parse(raw);
-      if (draft?.formData) setFormData(draft.formData);
-      if (draft?.selectedCoords) setSelectedCoords(draft.selectedCoords);
-      if (localStorage.getItem(PENDING_SUBMIT_KEY) === '1') {
-        setInfo('Saved draft found. Sign in to submit it automatically.');
+    (async () => {
+      try {
+        const draft = JSON.parse(raw) as DraftSubmission;
+        if (draft?.formData) setFormData(draft.formData);
+        if (draft?.selectedCoords) setSelectedCoords(draft.selectedCoords);
+        if (draft?.imageDataUrls && draft.imageDataUrls.length > 0) {
+          const files: File[] = [];
+          const previewUrls: string[] = [];
+          for (let i = 0; i < draft.imageDataUrls.length; i++) {
+            try {
+              const dataUrl = draft.imageDataUrls[i];
+              const response = await fetch(dataUrl);
+              const blob = await response.blob();
+              const file = new File([blob], `image-${i}.jpg`, { type: blob.type });
+              files.push(file);
+              previewUrls.push(URL.createObjectURL(file));
+            } catch (e) {
+              console.error('Failed to restore image', i, e);
+            }
+          }
+          setSelectedFiles(files);
+          setPreviews(previewUrls);
+        }
+        if (localStorage.getItem(PENDING_SUBMIT_KEY) === '1') {
+          setInfo('Saved draft found. Sign in to submit it automatically.');
+        }
+      } catch {
+        localStorage.removeItem(DRAFT_KEY);
       }
-    } catch {
-      localStorage.removeItem(DRAFT_KEY);
-    }
+    })();
   }, []);
 
   useEffect(() => {
@@ -138,7 +181,7 @@ export default function PostEventPage() {
     let next = { ...formData, [name]: value };
     if (name === 'startDate' && value && !next.endDate) next = { ...next, endDate: value };
     setFormData(next);
-    saveDraft(next, selectedCoords);
+    saveDraft(next, selectedCoords, selectedFiles);
   };
 
   const todayStr = format(new Date(), 'yyyy-MM-dd');
@@ -211,7 +254,7 @@ export default function PostEventPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    saveDraft(formData, selectedCoords);
+    saveDraft(formData, selectedCoords, selectedFiles);
 
     if (formData.endDate && formData.startDate && formData.endDate < formData.startDate) {
       setError('End date cannot be before start date.');
@@ -222,6 +265,7 @@ export default function PostEventPage() {
 
     if (!user) {
       localStorage.setItem(PENDING_SUBMIT_KEY, '1');
+      await saveDraft(formData, selectedCoords, selectedFiles);
       const opened = login();
       if (!opened) { setError(authError || 'Login is not available right now.'); return; }
       setInfo('We saved your submission. Finish login and it will post automatically.');
@@ -246,24 +290,42 @@ export default function PostEventPage() {
     if (localStorage.getItem(PENDING_SUBMIT_KEY) !== '1') return;
     const raw = localStorage.getItem(DRAFT_KEY);
     if (!raw) { clearDraft(); return; }
-    try {
-      const draft = JSON.parse(raw);
-      autoSubmitStartedRef.current = true;
-      setInfo('Logged in. Submitting your saved event now...');
-      setLoading(true);
-      setError('');
-      submitEvent(draft.formData, draft.selectedCoords)
-        .then(() => { clearDraft(); navigate('/events'); })
-        .catch((err: any) => {
-          autoSubmitStartedRef.current = false;
-          setError(err.message || 'Failed to submit your saved event.');
-          setInfo('Your event is still saved. You can try submitting again.');
-        })
-        .finally(() => setLoading(false));
-    } catch {
-      autoSubmitStartedRef.current = false;
-      clearDraft();
-    }
+    (async () => {
+      try {
+        const draft = JSON.parse(raw) as DraftSubmission;
+        autoSubmitStartedRef.current = true;
+        setInfo('Logged in. Submitting your saved event now...');
+        setLoading(true);
+        setError('');
+
+        const filesToUpload: File[] = [];
+        if (draft.imageDataUrls && draft.imageDataUrls.length > 0) {
+          for (let i = 0; i < draft.imageDataUrls.length; i++) {
+            try {
+              const dataUrl = draft.imageDataUrls[i];
+              const response = await fetch(dataUrl);
+              const blob = await response.blob();
+              const file = new File([blob], `image-${i}.jpg`, { type: blob.type });
+              filesToUpload.push(file);
+            } catch (e) {
+              console.error('Failed to restore image for upload', i, e);
+            }
+          }
+        }
+
+        submitEvent(draft.formData, draft.selectedCoords, filesToUpload)
+          .then(() => { clearDraft(); setSubmitted(true); })
+          .catch((err: any) => {
+            autoSubmitStartedRef.current = false;
+            setError(err.message || 'Failed to submit your saved event.');
+            setInfo('Your event is still saved. You can try submitting again.');
+          })
+          .finally(() => setLoading(false));
+      } catch {
+        autoSubmitStartedRef.current = false;
+        clearDraft();
+      }
+    })();
   }, [user, authReady]);
 
   useEffect(() => {
@@ -403,8 +465,10 @@ export default function PostEventPage() {
                       const remaining = 4 - prev.length;
                       if (remaining <= 0) return prev;
                       const nextAdd = files.slice(0, remaining);
+                      const nextFiles = [...prev, ...nextAdd as File[]];
                       setPreviews((p) => [...p, ...nextAdd.map((f) => URL.createObjectURL(f as File))]);
-                      return [...prev, ...nextAdd as File[]];
+                      saveDraft(formData, selectedCoords, nextFiles);
+                      return nextFiles;
                     });
                     e.target.value = '';
                   }}
@@ -416,9 +480,12 @@ export default function PostEventPage() {
                       <button
                         type="button"
                         onClick={() => {
+                          const nextFiles = selectedFiles.filter((_, j) => j !== i);
+                          const nextPreviews = previews.filter((_, j) => j !== i);
                           URL.revokeObjectURL(previews[i]);
-                          setSelectedFiles((f) => f.filter((_, j) => j !== i));
-                          setPreviews((p) => p.filter((_, j) => j !== i));
+                          setSelectedFiles(nextFiles);
+                          setPreviews(nextPreviews);
+                          saveDraft(formData, selectedCoords, nextFiles);
                         }}
                         className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-0.5 hover:bg-black/80"
                       >
@@ -478,7 +545,7 @@ export default function PostEventPage() {
                           setQuery(s.label);
                           setSelectedCoords({ lat: parseFloat(s.lat), lng: parseFloat(s.lon) });
                           setSuggestions([]);
-                          saveDraft(next, { lat: parseFloat(s.lat), lng: parseFloat(s.lon) });
+                          saveDraft(next, { lat: parseFloat(s.lat), lng: parseFloat(s.lon) }, selectedFiles);
                         }}
                       >
                         {s.label}

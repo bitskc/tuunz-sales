@@ -281,7 +281,7 @@ function EventCard({ event, onApprove, onReject, onView, actionLoading }: EventC
 }
 
 export default function AdminPage() {
-  const { user, authReady, getToken } = useIdentity();
+  const { user, authReady, getToken, login } = useIdentity();
   const navigate = useNavigate();
 
   const [tab, setTab] = useState<'sales' | 'events'>('sales');
@@ -300,10 +300,14 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (!authReady) return;
-    if (!user || !ADMIN_IDS.includes(user.id)) {
+    if (!user) {
+      login();
+      return;
+    }
+    if (!ADMIN_IDS.includes(user.id)) {
       navigate('/', { replace: true });
     }
-  }, [user, authReady, navigate]);
+  }, [user, authReady, navigate, login]);
 
   useEffect(() => {
     if (!isAdmin) return;
