@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Outlet, NavLink, useLocation } from 'react-router-dom';
 import {
   Map, LayoutGrid, TableProperties, Bookmark, PlusCircle,
-  LogIn, LogOut, ClipboardList, Route as RouteIcon, MoreHorizontal, X, Mail, CalendarDays, Heart,
+  LogIn, LogOut, ClipboardList, Route as RouteIcon, MoreHorizontal, X, Mail, CalendarDays, Heart, ShieldCheck,
 } from 'lucide-react';
 import { useIdentity } from '../identity';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -23,7 +23,7 @@ function mobileTabCls(isActive: boolean) {
 }
 
 export default function Layout() {
-  const { user, login, logout } = useIdentity();
+  const { user, login, logout, isAdmin } = useIdentity();
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
@@ -190,6 +190,16 @@ export default function Layout() {
                 </NavLink>
               </>
             )}
+            {isAdmin && (
+              <NavLink
+                to="/admin"
+                className={({ isActive }) => navCls(isActive)}
+                title="Admin"
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span>Admin</span>
+              </NavLink>
+            )}
             <button
               type="button"
               onClick={() => (user ? logout() : login())}
@@ -205,8 +215,19 @@ export default function Layout() {
             </button>
           </nav>
 
-          {/* Mobile: show login/logout in header */}
-          <div className="flex sm:hidden items-center">
+          {/* Mobile: show admin + login/logout in header */}
+          <div className="flex sm:hidden items-center gap-1">
+            {isAdmin && (
+              <NavLink
+                to="/admin"
+                className={({ isActive }) =>
+                  `flex items-center p-2 rounded-md text-sm transition-colors ${isActive ? 'text-zinc-900 bg-zinc-100' : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50'}`
+                }
+                title="Admin"
+              >
+                <ShieldCheck className="w-4 h-4" />
+              </NavLink>
+            )}
             <button
               type="button"
               onClick={() => (user ? logout() : login())}
