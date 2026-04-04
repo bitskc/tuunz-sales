@@ -324,6 +324,17 @@ export default function Layout() {
                         Saved Events
                       </NavLink>
                     )}
+                    {isAdmin && (
+                      <NavLink
+                        to="/admin"
+                        className={({ isActive }) =>
+                          `flex items-center gap-3 px-4 py-3 text-sm ${isActive ? 'bg-zinc-50 font-semibold text-zinc-900' : 'text-zinc-700 hover:bg-zinc-50'}`
+                        }
+                      >
+                        <ShieldCheck className="w-4 h-4" />
+                        Admin
+                      </NavLink>
+                    )}
                     <div className="border-t border-zinc-100 mt-1">
                       <a
                         href="https://www.tuunz.com/"
@@ -412,6 +423,17 @@ export default function Layout() {
                       >
                         <ClipboardList className="w-4 h-4" />
                         My Sales
+                      </NavLink>
+                    )}
+                    {isAdmin && (
+                      <NavLink
+                        to="/admin"
+                        className={({ isActive }) =>
+                          `flex items-center gap-3 px-4 py-3 text-sm ${isActive ? 'bg-zinc-50 font-semibold text-zinc-900' : 'text-zinc-700 hover:bg-zinc-50'}`
+                        }
+                      >
+                        <ShieldCheck className="w-4 h-4" />
+                        Admin
                       </NavLink>
                     )}
                     <div className="border-t border-zinc-100 mt-1">
