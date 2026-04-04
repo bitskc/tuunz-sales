@@ -8,8 +8,6 @@ import SaleDetailModal from '../components/SaleDetailModal';
 
 type Filter = 'pending' | 'approved' | 'rejected' | 'all';
 
-const ADMIN_IDS = (import.meta.env.VITE_ADMIN_USER_IDS ?? '').split(',').map((s: string) => s.trim()).filter(Boolean);
-
 function statusBadge(approved?: string) {
   if (approved === 'y') return <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-green-100 text-green-700">Approved</span>;
   if (approved === 'n') return <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-red-100 text-red-700">Rejected</span>;
@@ -295,8 +293,7 @@ export default function AdminPage() {
   const [rejectLoading, setRejectLoading] = useState(false);
   const [previewSale, setPreviewSale] = useState<GarageSale | null>(null);
   const [previewEvent, setPreviewEvent] = useState<Event | null>(null);
-
-  const isAdmin = authReady && user && ADMIN_IDS.includes(user.id);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     if (!authReady) return;
@@ -304,13 +301,6 @@ export default function AdminPage() {
       login();
       return;
     }
-    if (!ADMIN_IDS.includes(user.id)) {
-      navigate('/', { replace: true });
-    }
-  }, [user, authReady, navigate, login]);
-
-  useEffect(() => {
-    if (!isAdmin) return;
     setLoading(true);
     setFetchError('');
     getToken().then(async (token) => {
@@ -320,17 +310,22 @@ export default function AdminPage() {
           fetch('/.netlify/functions/sales?admin=true', { headers: { Authorization: `Bearer ${token}` } }),
           fetch('/.netlify/functions/events?admin=true', { headers: { Authorization: `Bearer ${token}` } }),
         ]);
+        if (salesRes.status === 403 || eventsRes.status === 403) {
+          navigate('/', { replace: true });
+          return;
+        }
         if (!salesRes.ok || !eventsRes.ok) throw new Error('Failed to fetch admin data');
         const [salesData, eventsData] = await Promise.all([salesRes.json(), eventsRes.json()]);
         setSales(salesData);
         setEvents(eventsData);
+        setIsAdmin(true);
       } catch (err: any) {
         setFetchError(err.message || 'Failed to load listings.');
       } finally {
         setLoading(false);
       }
     });
-  }, [isAdmin]);
+  }, [user, authReady, navigate, login]);
 
   const handleApprove = async (id: string, type: 'sale' | 'event') => {
     setActionLoading(id);
@@ -381,7 +376,7 @@ export default function AdminPage() {
       <div className="flex-1 flex items-center justify-center py-16">
         <div className="text-center">
           <ShieldAlert className="w-12 h-12 text-zinc-300 mx-auto mb-4" />
-          <p className="text-zinc-500">Checking access...</p>
+          <p className="text-zinc-500">{fetchError || 'Checking access...'}</p>
         </div>
       </div>
     );
