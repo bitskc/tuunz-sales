@@ -279,7 +279,7 @@ function EventCard({ event, onApprove, onReject, onView, actionLoading }: EventC
 }
 
 export default function AdminPage() {
-  const { user, authReady, getToken, login, confirmAdmin } = useIdentity();
+  const { user, authReady, getToken, login } = useIdentity();
   const navigate = useNavigate();
 
   const [tab, setTab] = useState<'sales' | 'events'>('sales');
@@ -319,7 +319,6 @@ export default function AdminPage() {
         setSales(salesData);
         setEvents(eventsData);
         setIsAdmin(true);
-        confirmAdmin();
       } catch (err: any) {
         setFetchError(err.message || 'Failed to load listings.');
       } finally {

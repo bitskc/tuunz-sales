@@ -366,6 +366,12 @@ const handler: Handler = async (event) => {
   }
 
   if (event.httpMethod === 'GET') {
+    if (event.queryStringParameters?.admin_check === 'true') {
+      const token = extractBearer(event);
+      const user = token ? await verifySupabaseToken(token) : null;
+      if (!user || !isAdmin(user)) return { statusCode: 403, body: 'Forbidden' };
+      return { statusCode: 200, body: 'ok' };
+    }
     if (event.queryStringParameters?.admin === 'true') {
       const token = extractBearer(event);
       const user = token ? await verifySupabaseToken(token) : null;
