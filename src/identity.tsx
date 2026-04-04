@@ -95,13 +95,17 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Admin check — re-runs whenever session changes.
+  // Admin check — mirrors exactly what AdminPage does.
   useEffect(() => {
-    if (!session) { setIsAdmin(false); return; }
-    fetch('/.netlify/functions/sales?admin=true', {
-      headers: { Authorization: `Bearer ${session.access_token}` },
-    }).then((res) => setIsAdmin(res.ok)).catch(() => setIsAdmin(false));
-  }, [session]);
+    if (!authReady || !user) { setIsAdmin(false); return; }
+    supabase.auth.getSession().then(({ data }) => {
+      const token = data.session?.access_token;
+      if (!token) { setIsAdmin(false); return; }
+      fetch('/.netlify/functions/sales?admin=true', {
+        headers: { Authorization: `Bearer ${token}` },
+      }).then((res) => setIsAdmin(res.ok)).catch(() => setIsAdmin(false));
+    });
+  }, [authReady, user]);
 
   const login = (prefillEmail?: string) => {
     if (user) return true;
