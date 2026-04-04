@@ -36,6 +36,7 @@ interface IdentityContextValue {
   authEnabled: boolean;
   authError: string | null;
   isAdmin: boolean;
+  confirmAdmin: () => void;
 }
 
 const IdentityContext = createContext<IdentityContextValue | undefined>(undefined);
@@ -95,17 +96,12 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Admin check — mirrors exactly what AdminPage does.
+  // Reset admin status on logout
   useEffect(() => {
-    if (!authReady || !user) { setIsAdmin(false); return; }
-    supabase.auth.getSession().then(({ data }) => {
-      const token = data.session?.access_token;
-      if (!token) { setIsAdmin(false); return; }
-      fetch('/.netlify/functions/sales?admin=true', {
-        headers: { Authorization: `Bearer ${token}` },
-      }).then((res) => setIsAdmin(res.ok)).catch(() => setIsAdmin(false));
-    });
-  }, [authReady, user]);
+    if (!user) setIsAdmin(false);
+  }, [user]);
+
+  const confirmAdmin = () => setIsAdmin(true);
 
   const login = (prefillEmail?: string) => {
     if (user) return true;
@@ -131,7 +127,7 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <IdentityContext.Provider value={{ user, login, logout, getToken, authReady, authEnabled, authError, isAdmin }}>
+    <IdentityContext.Provider value={{ user, login, logout, getToken, authReady, authEnabled, authError, isAdmin, confirmAdmin }}>
       {children}
       {showModal && <AuthModal onClose={() => setShowModal(false)} prefillEmail={modalPrefillEmail} />}
     </IdentityContext.Provider>
