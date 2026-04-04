@@ -217,8 +217,7 @@ async function getEvents(): Promise<Event[]> {
   }
 }
 
-function isAdmin(user: { id: string; app_metadata?: Record<string, unknown> }): boolean {
-  if (user.app_metadata?.is_admin === true) return true;
+function isAdmin(user: { id: string }): boolean {
   const ids = (process.env.ADMIN_USER_IDS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   return ids.includes(user.id);
 }
