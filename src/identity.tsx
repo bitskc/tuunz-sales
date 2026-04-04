@@ -95,9 +95,12 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Background admin check — runs once per session whenever user changes
+  // Admin check — runs whenever user changes.
+  // Fast path: app_metadata.is_admin is embedded in the JWT (set via Supabase dashboard).
+  // Fallback: hit the backend (requires ADMIN_USER_IDS env var on the server).
   useEffect(() => {
     if (!user) { setIsAdmin(false); return; }
+    if (user.app_metadata?.is_admin === true) { setIsAdmin(true); return; }
     supabase.auth.getSession().then(({ data }) => {
       const token = data.session?.access_token;
       if (!token) { setIsAdmin(false); return; }

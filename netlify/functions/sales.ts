@@ -195,9 +195,10 @@ async function getSales(): Promise<GarageSale[]> {
   }
 }
 
-function isAdmin(userId: string): boolean {
+function isAdmin(user: { id: string; app_metadata?: Record<string, unknown> }): boolean {
+  if (user.app_metadata?.is_admin === true) return true;
   const ids = (process.env.ADMIN_USER_IDS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-  return ids.includes(userId);
+  return ids.includes(user.id);
 }
 
 async function getAllListings(): Promise<GarageSale[]> {
@@ -369,7 +370,7 @@ const handler: Handler = async (event) => {
     if (event.queryStringParameters?.admin === 'true') {
       const token = extractBearer(event);
       const user = token ? await verifySupabaseToken(token) : null;
-      if (!user || !isAdmin(user.id)) return { statusCode: 403, body: 'Forbidden' };
+      if (!user || !isAdmin(user)) return { statusCode: 403, body: 'Forbidden' };
       const listings = await getAllListings();
       return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(listings) };
     }
@@ -568,7 +569,7 @@ const handler: Handler = async (event) => {
     // Admin: approve or reject
     const action = event.queryStringParameters?.action;
     if (action === 'approve' || action === 'reject') {
-      if (!isAdmin(user.id)) return { statusCode: 403, body: 'Forbidden' };
+      if (!isAdmin(user)) return { statusCode: 403, body: 'Forbidden' };
       try {
         const { notes } = JSON.parse(event.body);
         const sheetDoc = await initGoogleSheets();
