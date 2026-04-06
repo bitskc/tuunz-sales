@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Event } from '../types';
 import { MapPin, Calendar, Clock, Navigation, Bookmark, Heart, Tag, DollarSign } from 'lucide-react';
-import { formatEventDateRange, eventTimeDisplay } from '../utils/events';
+import { formatEventDateRange, eventTimeDisplay, isEventUpcoming } from '../utils/events';
 import { setPageSeo } from '../utils/seo';
 import { useIdentity } from '../identity';
 import { useSavedEvents } from '../hooks/useSavedEvents';
@@ -36,7 +36,7 @@ export default function SavedEventsPage() {
   }, []);
 
   const savedEvents = useMemo(
-    () => events.filter((e) => savedIds.has(e.id)),
+    () => events.filter((e) => savedIds.has(e.id) && isEventUpcoming(e)),
     [events, savedIds]
   );
 
