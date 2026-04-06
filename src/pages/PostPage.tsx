@@ -117,7 +117,7 @@ export default function PostPage() {
   useEffect(() => {
     if (!authReady) return;
     if (!user) {
-      login(prefillEmail);
+      login(prefillEmail, 'Please sign in to continue posting your sale');
     }
   }, [authReady, user, login, prefillEmail]);
 

@@ -7,9 +7,10 @@ type PasswordTab = 'signin' | 'signup';
 interface Props {
   onClose: () => void;
   prefillEmail?: string;
+  message?: string;
 }
 
-export default function AuthModal({ onClose, prefillEmail = '' }: Props) {
+export default function AuthModal({ onClose, prefillEmail = '', message }: Props) {
   const [email, setEmail] = useState(prefillEmail);
   const [usePassword, setUsePassword] = useState(false);
   const [passwordTab, setPasswordTab] = useState<PasswordTab>('signin');
@@ -94,6 +95,12 @@ export default function AuthModal({ onClose, prefillEmail = '' }: Props) {
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        {message && (
+          <div className="px-6 pt-4 pb-2">
+            <p className="text-sm text-zinc-600 text-center">{message}</p>
+          </div>
+        )}
 
         {magicSent ? (
           <div className="p-6 text-center">

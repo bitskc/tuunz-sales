@@ -29,7 +29,7 @@ function storeRefEmail(email: string) {
 
 interface IdentityContextValue {
   user: User | null;
-  login: (prefillEmail?: string) => boolean;
+  login: (prefillEmail?: string, message?: string) => boolean;
   logout: () => void;
   getToken: (forceRefresh?: boolean) => Promise<string | null>;
   authReady: boolean;
@@ -46,6 +46,7 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [modalPrefillEmail, setModalPrefillEmail] = useState('');
+  const [modalMessage, setModalMessage] = useState<string | undefined>(undefined);
   const [isAdmin, setIsAdmin] = useState(false);
   const refEmailRef = useRef('');
 
@@ -114,12 +115,13 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
     })();
   }, [authReady, user]);
 
-  const login = (prefillEmail?: string) => {
+  const login = (prefillEmail?: string, message?: string) => {
     if (user) return true;
     if (!authEnabled) return false;
     // Use explicit email, then in-memory ref, then re-read from storage at call time
     const hint = prefillEmail ?? refEmailRef.current ?? getStoredRefEmail();
     setModalPrefillEmail(hint);
+    setModalMessage(message);
     setShowModal(true);
     return true;
   };
@@ -140,7 +142,7 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
   return (
     <IdentityContext.Provider value={{ user, login, logout, getToken, authReady, authEnabled, authError, isAdmin }}>
       {children}
-      {showModal && <AuthModal onClose={() => setShowModal(false)} prefillEmail={modalPrefillEmail} />}
+      {showModal && <AuthModal onClose={() => setShowModal(false)} prefillEmail={modalPrefillEmail} message={modalMessage} />}
     </IdentityContext.Provider>
   );
 }

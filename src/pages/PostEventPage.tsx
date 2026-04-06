@@ -116,7 +116,7 @@ export default function PostEventPage() {
   useEffect(() => {
     if (!authReady) return;
     if (!user) {
-      login();
+      login(undefined, 'Please sign in to continue posting your event');
     }
   }, [authReady, user, login]);
 
