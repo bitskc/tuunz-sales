@@ -6,6 +6,7 @@ import { analytics } from './utils/analytics';
 
 // ── Shared-cookie helper for *.tuunz.com email hint ──
 const REF_EMAIL_KEY = 'tuunz-ref-email';
+const RETURN_URL_KEY = 'tuunz-return-url';
 
 function getStoredRefEmail(): string {
   // Try localStorage first (reliable, same-origin)
@@ -26,6 +27,23 @@ function storeRefEmail(email: string) {
   const domain =
     hostname === 'tuunz.com' || hostname.endsWith('.tuunz.com') ? '.tuunz.com' : hostname;
   document.cookie = `${REF_EMAIL_KEY}=${encodeURIComponent(email)}; domain=${domain}; path=/; max-age=${60 * 60 * 24 * 90}; SameSite=Lax`;
+}
+
+function storeReturnUrl(url: string) {
+  try {
+    localStorage.setItem(RETURN_URL_KEY, url);
+  } catch (_) {}
+}
+
+function getAndClearReturnUrl(): string | null {
+  try {
+    const url = localStorage.getItem(RETURN_URL_KEY);
+    if (url) {
+      localStorage.removeItem(RETURN_URL_KEY);
+      return url;
+    }
+  } catch (_) {}
+  return null;
 }
 
 interface IdentityContextValue {
@@ -91,6 +109,11 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
       setAuthReady(true);
       if (newSession?.user) {
         setShowModal(false);
+        // Redirect to stored return URL if present
+        const returnUrl = getAndClearReturnUrl();
+        if (returnUrl) {
+          window.location.href = returnUrl;
+        }
       }
     });
 
@@ -119,6 +142,8 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
   const login = (prefillEmail?: string, message?: string) => {
     if (user) return true;
     if (!authEnabled) return false;
+    // Store current URL for redirect after authentication
+    storeReturnUrl(window.location.pathname + window.location.search);
     // Use explicit email, then in-memory ref, then re-read from storage at call time
     const hint = prefillEmail ?? refEmailRef.current ?? getStoredRefEmail();
     setModalPrefillEmail(hint);
