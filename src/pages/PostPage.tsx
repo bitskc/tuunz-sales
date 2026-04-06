@@ -73,6 +73,7 @@ export default function PostPage() {
   const autoSubmitStartedRef = useRef(false);
   const hadDateBeforeRef = useRef(false);
   const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const loginDismissedRef = useRef(false);
 
   // Keep ref in sync so unmount cleanup always has the latest URLs
   previewsRef.current = previews;
@@ -116,10 +117,13 @@ export default function PostPage() {
   // Require authentication before allowing access to the form
   useEffect(() => {
     if (!authReady) return;
-    if (!user) {
+    if (!user && !loginDismissedRef.current) {
+      loginDismissedRef.current = true;
       login(prefillEmail, 'Please sign in to continue posting your sale');
+    } else if (!user && loginDismissedRef.current) {
+      navigate('/');
     }
-  }, [authReady, user, login, prefillEmail]);
+  }, [authReady, user, login, prefillEmail, navigate]);
 
   useEffect(() => {
     setPageSeo(

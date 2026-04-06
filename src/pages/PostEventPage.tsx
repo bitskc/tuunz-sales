@@ -70,6 +70,7 @@ export default function PostEventPage() {
   const previewsRef = useRef<string[]>([]);
   const autoSubmitStartedRef = useRef(false);
   const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const loginDismissedRef = useRef(false);
 
   previewsRef.current = previews;
 
@@ -115,10 +116,13 @@ export default function PostEventPage() {
   // Require authentication before allowing access to the form
   useEffect(() => {
     if (!authReady) return;
-    if (!user) {
+    if (!user && !loginDismissedRef.current) {
+      loginDismissedRef.current = true;
       login(undefined, 'Please sign in to continue posting your event');
+    } else if (!user && loginDismissedRef.current) {
+      navigate('/');
     }
-  }, [authReady, user, login]);
+  }, [authReady, user, login, navigate]);
 
   useEffect(() => {
     setPageSeo('Post an Event', 'Post your local event on Tuunz and share it with the community.', '/events/post');
