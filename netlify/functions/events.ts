@@ -442,6 +442,7 @@ const handler: Handler = async (event) => {
         images: Array.isArray(images) ? images : [],
         userId: user.id,
         zip: extractZip(address),
+        approved: '',
       };
 
       await sheet.addRow(

@@ -463,6 +463,7 @@ const handler: Handler = async (event) => {
         userId: user.id,
         zip: extractZip(address),
         liveStatus: undefined,
+        approved: '',
       };
 
       await saveSale(newSale, sheetDoc);
