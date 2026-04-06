@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import type { User, Session } from '@supabase/supabase-js';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { supabase } from './supabase';
+import type { User, Session } from '@supabase/supabase-js';
 import AuthModal from './components/AuthModal';
+import { analytics } from './utils/analytics';
 
 // ── Shared-cookie helper for *.tuunz.com email hint ──
 const REF_EMAIL_KEY = 'tuunz-ref-email';
@@ -128,6 +129,7 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     await supabase.auth.signOut();
+    analytics.userSignedOut();
   };
 
   const getToken = async (forceRefresh?: boolean): Promise<string | null> => {
