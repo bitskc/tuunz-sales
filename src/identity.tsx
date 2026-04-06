@@ -98,13 +98,20 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
   // Lightweight admin check — just verifies the token, no Sheets data loaded.
   useEffect(() => {
     if (!authReady || !user) { setIsAdmin(false); return; }
-    supabase.auth.getSession().then(({ data }) => {
-      const token = data.session?.access_token;
-      if (!token) { setIsAdmin(false); return; }
-      fetch('/.netlify/functions/sales?admin_check=true', {
-        headers: { Authorization: `Bearer ${token}` },
-      }).then((res) => setIsAdmin(res.ok)).catch(() => setIsAdmin(false));
-    });
+    (async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const token = data.session?.access_token;
+        if (!token) { setIsAdmin(false); return; }
+        const res = await fetch('/.netlify/functions/sales?admin_check=true', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setIsAdmin(res.ok);
+      } catch (err) {
+        console.error('Admin check failed:', err);
+        setIsAdmin(false);
+      }
+    })();
   }, [authReady, user]);
 
   const login = (prefillEmail?: string) => {
