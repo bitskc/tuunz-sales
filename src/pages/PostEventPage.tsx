@@ -112,6 +112,14 @@ export default function PostEventPage() {
     localStorage.removeItem(PENDING_SUBMIT_KEY);
   };
 
+  // Require authentication before allowing access to the form
+  useEffect(() => {
+    if (!authReady) return;
+    if (!user) {
+      login();
+    }
+  }, [authReady, user, login]);
+
   useEffect(() => {
     setPageSeo('Post an Event', 'Post your local event on Tuunz and share it with the community.', '/events/post');
     const raw = localStorage.getItem(DRAFT_KEY);

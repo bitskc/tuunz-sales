@@ -113,6 +113,14 @@ export default function PostPage() {
     localStorage.removeItem(PENDING_SUBMIT_KEY);
   };
 
+  // Require authentication before allowing access to the form
+  useEffect(() => {
+    if (!authReady) return;
+    if (!user) {
+      login(prefillEmail);
+    }
+  }, [authReady, user, login, prefillEmail]);
+
   useEffect(() => {
     setPageSeo(
       'Post Your Garage Sale',
