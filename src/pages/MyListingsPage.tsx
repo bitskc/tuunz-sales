@@ -49,7 +49,7 @@ export default function MyListingsPage() {
   }, [user]);
 
   const handleDelete = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || deleteLoading) return;
     setDeleteLoading(true);
     try {
       const token = await getToken();
@@ -63,8 +63,8 @@ export default function MyListingsPage() {
         throw new Error(msg || 'Failed to delete');
       }
       setAllSales((prev) => prev.filter((s) => s.id !== deleteTarget.id));
-      setDeleteTarget(null);
       toast.success('Sale deleted successfully');
+      setDeleteTarget(null);
     } catch (err: any) {
       toast.error(err.message || 'Failed to delete listing.');
     } finally {
@@ -281,8 +281,12 @@ export default function MyListingsPage() {
         message={`Are you sure you want to delete "${deleteTarget?.title}"? This cannot be undone.`}
         confirmText={deleteLoading ? 'Deleting...' : 'Delete'}
         onConfirm={handleDelete}
-        onCancel={() => setDeleteTarget(null)}
+        onCancel={() => {
+          if (!deleteLoading) setDeleteTarget(null);
+        }}
         variant="danger"
+        confirmDisabled={deleteLoading}
+        cancelDisabled={deleteLoading}
       />
     </div>
   );

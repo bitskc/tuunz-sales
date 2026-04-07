@@ -10,6 +10,8 @@ interface ConfirmDialogProps {
   onConfirm: () => void;
   onCancel: () => void;
   variant?: 'danger' | 'warning' | 'info';
+  confirmDisabled?: boolean;
+  cancelDisabled?: boolean;
 }
 
 export default function ConfirmDialog({
@@ -21,6 +23,8 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
   variant = 'warning',
+  confirmDisabled = false,
+  cancelDisabled = false,
 }: ConfirmDialogProps) {
   if (!isOpen) return null;
 
@@ -64,17 +68,16 @@ export default function ConfirmDialog({
             <button
               type="button"
               onClick={onCancel}
-              className="px-4 py-2 text-sm font-medium text-zinc-700 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 transition-colors"
+              disabled={cancelDisabled}
+              className="px-4 py-2 text-sm font-medium text-zinc-700 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {cancelText}
             </button>
             <button
               type="button"
-              onClick={() => {
-                onConfirm();
-                onCancel();
-              }}
-              className={`px-4 py-2 text-sm font-medium text-white rounded-md transition-colors ${variantStyles[variant]}`}
+              onClick={onConfirm}
+              disabled={confirmDisabled}
+              className={`px-4 py-2 text-sm font-medium text-white rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${variantStyles[variant]}`}
             >
               {confirmText}
             </button>

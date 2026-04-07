@@ -5,7 +5,6 @@ import { isSaleActive, saleMatchesFilters, saleTimeDisplay, formatDateRange, ext
 import { setPageSeo } from '../utils/seo';
 import { useIdentity } from '../identity';
 import { useSavedSales } from '../hooks/useSavedSales';
-import { SkeletonCard } from '../components/SkeletonLoader';
 import { usePersistedFilters } from '../hooks/usePersistedFilters';
 import LazyImage from '../components/LazyImage';
 import SaleDetailModal from '../components/SaleDetailModal';
@@ -66,7 +65,7 @@ export default function CardPage() {
   }, [filteredSales, groupByZip]);
 
   const setFilter = (key: keyof SaleFilters, value: string) => {
-    setFilters({ ...filters, [key]: value });
+    setFilters((prevFilters) => ({ ...prevFilters, [key]: value }));
   };
 
   const renderCard = (sale: GarageSale) => (

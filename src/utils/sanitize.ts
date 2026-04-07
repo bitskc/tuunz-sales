@@ -1,11 +1,20 @@
 /**
- * Sanitize user input to prevent XSS and other injection attacks
+ * Escape user-provided text for safe rendering in HTML text/attribute contexts.
+ * This is output encoding, not a general-purpose XSS or injection sanitizer.
  */
 
 export function sanitizeText(input: string): string {
+  const escapedHtml: Record<string, string> = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  };
+
   return input
-    .replace(/[<>]/g, '') // Remove angle brackets
-    .trim();
+    .trim()
+    .replace(/[&<>"']/g, (char) => escapedHtml[char]);
 }
 
 export function sanitizeEmail(email: string): string {

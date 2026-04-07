@@ -18,14 +18,13 @@ class Analytics {
   }
 
   track(event: AnalyticsEvent) {
-    if (!this.enabled) {
-      console.log('[Analytics]', event);
-      return;
-    }
-
     // Log to console in development
     if (import.meta.env.DEV) {
       console.log('[Analytics]', event);
+    }
+
+    if (!this.enabled) {
+      return;
     }
 
     // Send to analytics service (placeholder for future integration)

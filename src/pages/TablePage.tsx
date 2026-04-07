@@ -75,7 +75,7 @@ export default function TablePage() {
   }, [filteredSales, groupByZip]);
 
   const setFilter = (key: keyof SaleFilters, value: string) => {
-    setFilters({ ...filters, [key]: value });
+    setFilters((prevFilters) => ({ ...prevFilters, [key]: value }));
   };
 
   const toggleSort = (key: SortKey) => {

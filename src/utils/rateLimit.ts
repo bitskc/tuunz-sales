@@ -23,18 +23,29 @@ class RateLimiter {
     
     // Record this attempt
     validAttempts.push(now);
-    this.attempts.set(key, validAttempts);
+    
+    // Clean up empty keys to prevent memory leak
+    if (validAttempts.length === 0) {
+      this.attempts.delete(key);
+    } else {
+      this.attempts.set(key, validAttempts);
+    }
     
     return false;
   }
 
   getRemainingTime(key: string, config: RateLimitConfig): number {
+    const now = Date.now();
     const attempts = this.attempts.get(key) || [];
-    if (attempts.length === 0) return 0;
     
-    const oldestAttempt = Math.min(...attempts);
+    // Apply window filtering to avoid stale timestamps
+    const validAttempts = attempts.filter(time => now - time < config.windowMs);
+    
+    if (validAttempts.length === 0) return 0;
+    
+    const oldestAttempt = Math.min(...validAttempts);
     const resetTime = oldestAttempt + config.windowMs;
-    const remaining = Math.max(0, resetTime - Date.now());
+    const remaining = Math.max(0, resetTime - now);
     
     return Math.ceil(remaining / 1000); // Return seconds
   }

@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 
 export function usePersistedFilters<T extends Record<string, any>>(
   key: string,
   defaultFilters: T
-): [T, (filters: T) => void] {
+): [T, React.Dispatch<React.SetStateAction<T>>] {
   const [filters, setFiltersState] = useState<T>(() => {
     try {
       const stored = localStorage.getItem(key);
@@ -16,13 +16,16 @@ export function usePersistedFilters<T extends Record<string, any>>(
     return defaultFilters;
   });
 
-  const setFilters = (newFilters: T) => {
-    setFiltersState(newFilters);
-    try {
-      localStorage.setItem(key, JSON.stringify(newFilters));
-    } catch (e) {
-      console.error('Failed to persist filters:', e);
-    }
+  const setFilters: React.Dispatch<React.SetStateAction<T>> = (value) => {
+    setFiltersState((prev) => {
+      const newFilters = typeof value === 'function' ? (value as (prev: T) => T)(prev) : value;
+      try {
+        localStorage.setItem(key, JSON.stringify(newFilters));
+      } catch (e) {
+        console.error('Failed to persist filters:', e);
+      }
+      return newFilters;
+    });
   };
 
   return [filters, setFilters];
