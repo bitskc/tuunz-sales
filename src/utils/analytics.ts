@@ -18,18 +18,23 @@ class Analytics {
   }
 
   track(event: AnalyticsEvent) {
-    // Log to console in development
-    if (import.meta.env.DEV) {
-      console.log('[Analytics]', event);
-    }
+    try {
+      // Log to console in development
+      if (import.meta.env.DEV) {
+        console.log('[Analytics]', event);
+      }
 
-    if (!this.enabled) {
-      return;
-    }
+      if (!this.enabled) {
+        return;
+      }
 
-    // Send to analytics service (placeholder for future integration)
-    // Example: gtag('event', event.action, { ... })
-    // Example: plausible(event.action, { props: { ... } })
+      // Send to analytics service (placeholder for future integration)
+      // Example: gtag('event', event.action, { ... })
+      // Example: plausible(event.action, { props: { ... } })
+    } catch (error) {
+      // Silently fail - analytics errors should never break the app
+      console.error('[Analytics] Tracking failed:', error);
+    }
   }
 
   // Convenience methods for common events

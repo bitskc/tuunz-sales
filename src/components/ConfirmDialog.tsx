@@ -26,6 +26,19 @@ export default function ConfirmDialog({
   confirmDisabled = false,
   cancelDisabled = false,
 }: ConfirmDialogProps) {
+  React.useEffect(() => {
+    if (!isOpen) return;
+    
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !cancelDisabled) {
+        onCancel();
+      }
+    };
+    
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [isOpen, onCancel, cancelDisabled]);
+
   if (!isOpen) return null;
 
   const variantStyles = {

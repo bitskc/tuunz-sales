@@ -26,7 +26,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const showToast = useCallback((type: ToastType, message: string, duration = 5000) => {
-    const id = `toast-${Date.now()}-${Math.random()}`;
+    const id = crypto.randomUUID();
     setToasts((prev) => [...prev, { id, type, message, duration }]);
   }, []);
 
