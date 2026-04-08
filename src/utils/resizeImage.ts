@@ -1,10 +1,22 @@
-export function resizeImage(file: File, maxDim = 1200, quality = 0.82): Promise<Blob> {
+export function resizeImage(file: File, maxDim = 1200, quality = 0.82, timeoutMs = 30000): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const objectUrl = URL.createObjectURL(file);
+    let timeoutId: ReturnType<typeof setTimeout>;
+
+    const cleanup = () => {
+      URL.revokeObjectURL(objectUrl);
+      clearTimeout(timeoutId);
+    };
+
+    // Set timeout to prevent hanging
+    timeoutId = setTimeout(() => {
+      cleanup();
+      reject(new Error('Image processing timed out'));
+    }, timeoutMs);
 
     img.onload = () => {
-      URL.revokeObjectURL(objectUrl);
+      cleanup();
       const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(img.width * scale);
@@ -20,7 +32,7 @@ export function resizeImage(file: File, maxDim = 1200, quality = 0.82): Promise<
     };
 
     img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
+      cleanup();
       reject(new Error('Failed to load image'));
     };
 

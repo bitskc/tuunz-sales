@@ -5,6 +5,9 @@ import { isSaleActive, saleMatchesFilters, saleTimeDisplay, formatDateRange, ext
 import { setPageSeo } from '../utils/seo';
 import { useIdentity } from '../identity';
 import { useSavedSales } from '../hooks/useSavedSales';
+import { usePersistedFilters } from '../hooks/usePersistedFilters';
+import { SkeletonCard } from '../components/SkeletonLoader';
+import LazyImage from '../components/LazyImage';
 import SaleDetailModal from '../components/SaleDetailModal';
 import { shareSale } from '../utils/share';
 import { getStatusBadge } from '../utils/liveStatus';
@@ -13,7 +16,7 @@ export default function CardPage() {
   const [sales, setSales] = useState<GarageSale[]>([]);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState('');
-  const [filters, setFilters] = useState<SaleFilters>({ search: '', city: '', zip: '' });
+  const [filters, setFilters] = usePersistedFilters<SaleFilters>('card_filters', { search: '', city: '', zip: '' });
   const [groupByZip, setGroupByZip] = useState(false);
   const [selectedSale, setSelectedSale] = useState<GarageSale | null>(null);
   const { user, login } = useIdentity();
@@ -63,7 +66,7 @@ export default function CardPage() {
   }, [filteredSales, groupByZip]);
 
   const setFilter = (key: keyof SaleFilters, value: string) => {
-    setFilters((prev) => ({ ...prev, [key]: value }));
+    setFilters((prevFilters) => ({ ...prevFilters, [key]: value }));
   };
 
   const renderCard = (sale: GarageSale) => (
@@ -73,7 +76,7 @@ export default function CardPage() {
       onClick={() => setSelectedSale(sale)}
     >
       {sale.images?.[0] && (
-        <img src={sale.images[0]} alt={sale.title} className="w-full aspect-video object-cover" />
+        <LazyImage src={sale.images[0]} alt={sale.title} className="w-full aspect-video object-cover" />
       )}
       <div className="p-6 flex-1">
         <div className="flex items-start justify-between gap-2">
@@ -199,8 +202,8 @@ export default function CardPage() {
         </div>
 
         {loading ? (
-          <div className="flex justify-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-900"></div>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {[...Array(6)].map((_, i) => <SkeletonCard key={i} />)}
           </div>
         ) : fetchError ? (
           <div className="text-center py-12 bg-white rounded-xl border border-red-200">

@@ -7,6 +7,8 @@ import { useIdentity } from '../identity';
 import { useSavedSales } from '../hooks/useSavedSales';
 import SaleDetailModal from '../components/SaleDetailModal';
 import { getStatusBadge } from '../utils/liveStatus';
+import { SkeletonTable } from '../components/SkeletonLoader';
+import { usePersistedFilters } from '../hooks/usePersistedFilters';
 
 type SortKey = 'title' | 'address' | 'startDate';
 type SortDir = 'asc' | 'desc';
@@ -15,7 +17,7 @@ export default function TablePage() {
   const [sales, setSales] = useState<GarageSale[]>([]);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState('');
-  const [filters, setFilters] = useState<SaleFilters>({ search: '', city: '', zip: '' });
+  const [filters, setFilters] = usePersistedFilters<SaleFilters>('table_filters', { search: '', city: '', zip: '' });
   const [sortKey, setSortKey] = useState<SortKey>('startDate');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
   const [groupByZip, setGroupByZip] = useState(false);
@@ -73,7 +75,7 @@ export default function TablePage() {
   }, [filteredSales, groupByZip]);
 
   const setFilter = (key: keyof SaleFilters, value: string) => {
-    setFilters((prev) => ({ ...prev, [key]: value }));
+    setFilters((prevFilters) => ({ ...prevFilters, [key]: value }));
   };
 
   const toggleSort = (key: SortKey) => {
@@ -176,9 +178,7 @@ export default function TablePage() {
         </div>
 
         {loading ? (
-          <div className="flex justify-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-900"></div>
-          </div>
+          <SkeletonTable />
         ) : fetchError ? (
           <div className="text-center py-12 bg-white rounded-xl border border-red-200">
             <p className="text-red-600 text-sm mb-3">{fetchError}</p>

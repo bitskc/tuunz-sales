@@ -106,12 +106,13 @@ export function useSavedAddresses() {
   // ── Save a new address ──────────────────────────────────────────
   const saveAddress = useCallback(
     async (label: string, lat: number, lng: number) => {
-      const existing = addresses.filter((a) => a.label !== label);
-      const updated = [{ label, lat, lng }, ...existing].slice(0, MAX_ADDRESSES);
-
-      // Optimistic update
-      setAddresses(updated);
-      localStorage.setItem(localKey(user?.id), JSON.stringify(updated));
+      // Use functional update to avoid stale closure
+      setAddresses((prevAddresses) => {
+        const existing = prevAddresses.filter((a) => a.label !== label);
+        const updated = [{ label, lat, lng }, ...existing].slice(0, MAX_ADDRESSES);
+        localStorage.setItem(localKey(user?.id), JSON.stringify(updated));
+        return updated;
+      });
 
       if (user) {
         const { error } = await supabase.from('saved_addresses').upsert(
@@ -123,17 +124,18 @@ export function useSavedAddresses() {
         }
       }
     },
-    [user, addresses]
+    [user]
   );
 
   // ── Delete an address ───────────────────────────────────────────
   const deleteAddress = useCallback(
     async (label: string) => {
-      const updated = addresses.filter((a) => a.label !== label);
-
-      // Optimistic update
-      setAddresses(updated);
-      localStorage.setItem(localKey(user?.id), JSON.stringify(updated));
+      // Use functional update to avoid stale closure
+      setAddresses((prevAddresses) => {
+        const updated = prevAddresses.filter((a) => a.label !== label);
+        localStorage.setItem(localKey(user?.id), JSON.stringify(updated));
+        return updated;
+      });
 
       if (user) {
         const { error } = await supabase
@@ -146,7 +148,7 @@ export function useSavedAddresses() {
         }
       }
     },
-    [user, addresses]
+    [user]
   );
 
   // ── Check if an address is saved ────────────────────────────────
