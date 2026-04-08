@@ -6,6 +6,7 @@ import { setPageSeo } from '../utils/seo';
 import { useIdentity } from '../identity';
 import { useSavedSales } from '../hooks/useSavedSales';
 import { usePersistedFilters } from '../hooks/usePersistedFilters';
+import { SkeletonCard } from '../components/SkeletonLoader';
 import LazyImage from '../components/LazyImage';
 import SaleDetailModal from '../components/SaleDetailModal';
 import { shareSale } from '../utils/share';
@@ -201,8 +202,8 @@ export default function CardPage() {
         </div>
 
         {loading ? (
-          <div className="flex justify-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-900"></div>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {[...Array(6)].map((_, i) => <SkeletonCard key={i} />)}
           </div>
         ) : fetchError ? (
           <div className="text-center py-12 bg-white rounded-xl border border-red-200">
