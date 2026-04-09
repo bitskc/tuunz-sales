@@ -19,13 +19,14 @@ export interface GarageSale {
   createdAt: string;
   images?: string[];
   userId?: string;
+  email?: string;
   zip?: string;
   liveStatus?: string;
   approved?: string;
   approvalNotes?: string;
 }
 
-const EXPECTED_HEADERS = ['id', 'title', 'description', 'address', 'lat', 'lng', 'startDate', 'endDate', 'startTime', 'endTime', 'createdAt', 'images', 'userId', 'liveStatus', 'approved', 'approvalNotes', 'zip'];
+const EXPECTED_HEADERS = ['id', 'title', 'description', 'address', 'lat', 'lng', 'startDate', 'endDate', 'startTime', 'endTime', 'createdAt', 'images', 'userId', 'email', 'liveStatus', 'approved', 'approvalNotes', 'zip'];
 
 const SHEET_TITLE = 'sales';
 
@@ -166,6 +167,7 @@ function rowToSale(row: any): GarageSale {
     createdAt: row.get('createdAt'),
     images: (() => { try { return JSON.parse(row.get('images') || '[]'); } catch { return []; } })(),
     userId: row.get('userId') || undefined,
+    email: row.get('email') || undefined,
     zip: row.get('zip') || undefined,
     liveStatus: row.get('liveStatus') || undefined,
     approved: row.get('approved') || undefined,
@@ -461,6 +463,7 @@ const handler: Handler = async (event) => {
         createdAt: new Date().toISOString(),
         images: Array.isArray(images) ? images : [],
         userId: user.id,
+        email: user.email || undefined,
         zip: extractZip(address),
         liveStatus: undefined,
         approved: '',

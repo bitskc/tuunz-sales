@@ -22,6 +22,7 @@ export interface Event {
   createdAt: string;
   images?: string[];
   userId?: string;
+  email?: string;
   zip?: string;
   approved?: string;
   approvalNotes?: string;
@@ -42,7 +43,7 @@ const EXPECTED_HEADERS = [
   'id', 'title', 'description', 'address', 'lat', 'lng',
   'startDate', 'endDate', 'startTime', 'endTime',
   'category', 'websiteUrl', 'cost',
-  'createdAt', 'images', 'userId', 'approved', 'approvalNotes', 'zip',
+  'createdAt', 'images', 'userId', 'email', 'approved', 'approvalNotes', 'zip',
 ];
 
 const SHEET_TITLE = 'events';
@@ -151,6 +152,7 @@ function rowToEvent(row: any): Event {
     createdAt: row.get('createdAt'),
     images: (() => { try { return JSON.parse(row.get('images') || '[]'); } catch { return []; } })(),
     userId: row.get('userId') || undefined,
+    email: row.get('email') || undefined,
     zip: row.get('zip') || undefined,
     approved: row.get('approved') || undefined,
     approvalNotes: row.get('approvalNotes') || undefined,
@@ -441,6 +443,7 @@ const handler: Handler = async (event) => {
         createdAt: new Date().toISOString(),
         images: Array.isArray(images) ? images : [],
         userId: user.id,
+        email: user.email || undefined,
         zip: extractZip(address),
         approved: '',
       };

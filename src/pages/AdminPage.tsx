@@ -109,6 +109,7 @@ function SaleCard({ sale, onApprove, onReject, onView, actionLoading }: SaleCard
             </div>
           )}
         </div>
+        {sale.email && <p className="text-xs text-zinc-600 font-medium">Submitter: {sale.email}</p>}
         <p className="text-xs text-zinc-400">Submitted: {new Date(sale.createdAt).toLocaleString()}</p>
       </div>
       <div className="p-4 border-t border-zinc-100 bg-zinc-50 flex gap-2">
@@ -244,6 +245,7 @@ function EventCard({ event, onApprove, onReject, onView, actionLoading }: EventC
             </div>
           )}
         </div>
+        {event.email && <p className="text-xs text-zinc-600 font-medium">Submitter: {event.email}</p>}
         <p className="text-xs text-zinc-400">Submitted: {new Date(event.createdAt).toLocaleString()}</p>
       </div>
       <div className="p-4 border-t border-zinc-100 bg-zinc-50 flex gap-2">

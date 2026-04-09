@@ -14,6 +14,7 @@ export interface GarageSale {
   createdAt: string;
   images?: string[];
   userId?: string;
+  email?: string;
   zip?: string;
   liveStatus?: LiveStatus;
   approved?: string;
@@ -45,6 +46,7 @@ export interface Event {
   createdAt: string;
   images?: string[];
   userId?: string;
+  email?: string;
   zip?: string;
   approved?: string;
   approvalNotes?: string;
