@@ -183,13 +183,21 @@ async function getSales(): Promise<GarageSale[]> {
     return [];
   }
 
+  const today = format(new Date(), 'yyyy-MM-dd');
+
   try {
     const sheet = getSalesSheet(sheetDoc);
     const rows = await sheet.getRows();
-    return rows.filter((row) => row.get('approved') === 'y').map((row) => {
-      const { approvalNotes: _approvalNotes, ...publicSale } = rowToSale(row);
-      return publicSale;
-    });
+    return rows
+      .filter((row) => {
+        if (row.get('approved') !== 'y') return false;
+        const endDate = normalizeIsoDate(row.get('endDate')) || normalizeIsoDate(row.get('startDate'));
+        return endDate >= today;
+      })
+      .map((row) => {
+        const { approvalNotes: _approvalNotes, ...publicSale } = rowToSale(row);
+        return publicSale;
+      });
   } catch (error) {
     console.error('Error fetching sales:', error);
     if (process.env.ALLOW_MOCK_DATA === '1') return createMockSales();
@@ -395,8 +403,11 @@ const handler: Handler = async (event) => {
     // Single sale by ID
     const saleId = event.queryStringParameters?.id;
     if (saleId) {
+      const today = format(new Date(), 'yyyy-MM-dd');
       const allListings = await getAllListings();
-      const sale = allListings.find((s) => s.id === saleId && s.approved === 'y');
+      const sale = allListings.find(
+        (s) => s.id === saleId && s.approved === 'y' && (s.endDate || s.startDate) >= today
+      );
       if (!sale) return { statusCode: 404, body: 'Sale not found' };
       return {
         statusCode: 200,
