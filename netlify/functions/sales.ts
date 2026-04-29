@@ -294,6 +294,7 @@ async function sendConfirmationEmail(email: string, sale: GarageSale) {
           <p><strong>Address:</strong> ${escapeHtml(sale.address)}<br/>
           <strong>Date:</strong> ${escapeHtml(dateStr)}</p>
           <p>Once it's reviewed and approved, it will appear on <a href="https://sales.tuunz.com">sales.tuunz.com</a>.</p>
+          <p>View your listing: <a href="https://sales.tuunz.com/sale/${sale.id}">https://sales.tuunz.com/sale/${sale.id}</a></p>
           <p>Thanks for posting!</p>
           <p>— The Tuunz Team</p>
         `,
