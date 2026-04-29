@@ -294,7 +294,7 @@ async function sendConfirmationEmail(email: string, sale: GarageSale) {
           <p><strong>Address:</strong> ${escapeHtml(sale.address)}<br/>
           <strong>Date:</strong> ${escapeHtml(dateStr)}</p>
           <p>Once it's reviewed and approved, it will appear on <a href="https://sales.tuunz.com">sales.tuunz.com</a>.</p>
-          <p>View your listing: <a href="https://sales.tuunz.com/sale/${sale.id}">https://sales.tuunz.com/sale/${sale.id}</a></p>
+          <p>View your listing (available once approved): <a href="https://sales.tuunz.com/sale/${sale.id}">https://sales.tuunz.com/sale/${sale.id}</a></p>
           <p>Thanks for posting!</p>
           <p>— The Tuunz Team</p>
         `,
@@ -404,11 +404,8 @@ const handler: Handler = async (event) => {
     // Single sale by ID
     const saleId = event.queryStringParameters?.id;
     if (saleId) {
-      const today = format(new Date(), 'yyyy-MM-dd');
-      const allListings = await getAllListings();
-      const sale = allListings.find(
-        (s) => s.id === saleId && s.approved === 'y' && (s.endDate || s.startDate) >= today
-      );
+      const sales = await getSales();
+      const sale = sales.find((s) => s.id === saleId);
       if (!sale) return { statusCode: 404, body: 'Sale not found' };
       return {
         statusCode: 200,

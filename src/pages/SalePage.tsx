@@ -21,7 +21,8 @@ export default function SalePage() {
 
   useEffect(() => {
     if (!id) return;
-    fetch(`/.netlify/functions/sales?id=${encodeURIComponent(id)}`)
+    const controller = new AbortController();
+    fetch(`/.netlify/functions/sales?id=${encodeURIComponent(id)}`, { signal: controller.signal })
       .then((res) => {
         if (!res.ok) throw new Error(`/.netlify/functions/sales: ${res.status} ${res.statusText}`);
         return res.json();
@@ -34,8 +35,11 @@ export default function SalePage() {
           `/sale/${data.id}`
         );
       })
-      .catch(() => setError('Failed to load sale.'))
+      .catch((err) => {
+        if (err.name !== 'AbortError') setError('Failed to load sale.');
+      })
       .finally(() => setLoading(false));
+    return () => controller.abort();
   }, [id]);
 
   if (loading) {
