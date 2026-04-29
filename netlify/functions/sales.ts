@@ -392,6 +392,18 @@ const handler: Handler = async (event) => {
         body: JSON.stringify(listings),
       };
     }
+    // Single sale by ID
+    const saleId = event.queryStringParameters?.id;
+    if (saleId) {
+      const allListings = await getAllListings();
+      const sale = allListings.find((s) => s.id === saleId && s.approved === 'y');
+      if (!sale) return { statusCode: 404, body: 'Sale not found' };
+      return {
+        statusCode: 200,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sale),
+      };
+    }
     // Public: return only approved sales
     const sales = await getSales();
     return {

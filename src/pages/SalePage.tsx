@@ -21,23 +21,18 @@ export default function SalePage() {
 
   useEffect(() => {
     if (!id) return;
-    fetch('/.netlify/functions/sales')
+    fetch(`/.netlify/functions/sales?id=${encodeURIComponent(id)}`)
       .then((res) => {
         if (!res.ok) throw new Error(`/.netlify/functions/sales: ${res.status} ${res.statusText}`);
         return res.json();
       })
-      .then((data: GarageSale[]) => {
-        const found = data.find((s) => s.id === id);
-        if (found) {
-          setSale(found);
-          setPageSeo(
-            found.title,
-            `${found.description.slice(0, 120)} — ${found.address}`,
-            `/sale/${found.id}`
-          );
-        } else {
-          setError('Sale not found.');
-        }
+      .then((data: GarageSale) => {
+        setSale(data);
+        setPageSeo(
+          data.title,
+          `${data.description.slice(0, 120)} — ${data.address}`,
+          `/sale/${data.id}`
+        );
       })
       .catch(() => setError('Failed to load sale.'))
       .finally(() => setLoading(false));
