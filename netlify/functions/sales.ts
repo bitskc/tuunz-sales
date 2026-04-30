@@ -30,6 +30,12 @@ const EXPECTED_HEADERS = ['id', 'title', 'description', 'address', 'lat', 'lng',
 
 const SHEET_TITLE = 'sales';
 
+/** Shared cache headers for all public (unauthenticated) GET responses. */
+const PUBLIC_CACHE_HEADERS = {
+  'Cache-Control': 'public, max-age=60, stale-while-revalidate=300',
+  'Netlify-CDN-Cache-Control': 'public, max-age=60, stale-while-revalidate=300',
+} as const;
+
 // --- Auth helpers ---
 
 function extractBearer(event: HandlerEvent): string | null {
@@ -433,10 +439,10 @@ const handler: Handler = async (event) => {
     if (saleId) {
       const sales = await getSales();
       const sale = sales.find((s) => s.id === saleId);
-      if (!sale) return { statusCode: 404, body: 'Sale not found' };
+      if (!sale) return { statusCode: 404, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify({ error: 'Sale not found' }) };
       return {
         statusCode: 200,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...PUBLIC_CACHE_HEADERS },
         body: JSON.stringify(sale),
       };
     }
@@ -444,7 +450,7 @@ const handler: Handler = async (event) => {
     const sales = await getSales();
     return {
       statusCode: 200,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...PUBLIC_CACHE_HEADERS },
       body: JSON.stringify(sales),
     };
   }

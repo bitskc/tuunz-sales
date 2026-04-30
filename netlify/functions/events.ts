@@ -48,6 +48,12 @@ const EXPECTED_HEADERS = [
 
 const SHEET_TITLE = 'events';
 
+/** Shared cache headers for all public (unauthenticated) GET responses. */
+const PUBLIC_CACHE_HEADERS = {
+  'Cache-Control': 'public, max-age=60, stale-while-revalidate=300',
+  'Netlify-CDN-Cache-Control': 'public, max-age=60, stale-while-revalidate=300',
+} as const;
+
 // --- Auth helpers ---
 
 function extractBearer(event: HandlerEvent): string | null {
@@ -429,12 +435,12 @@ const handler: Handler = async (event) => {
       }
       return {
         statusCode: 200,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...PUBLIC_CACHE_HEADERS },
         body: JSON.stringify(found),
       };
     }
     const events = await getEvents();
-    return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(events) };
+    return { statusCode: 200, headers: { 'Content-Type': 'application/json', ...PUBLIC_CACHE_HEADERS }, body: JSON.stringify(events) };
   }
 
   if (event.httpMethod === 'POST') {

@@ -34,7 +34,8 @@ export default function TablePage() {
   }, []);
 
   useEffect(() => {
-    fetch('/.netlify/functions/sales')
+    const controller = new AbortController();
+    fetch('/.netlify/functions/sales', { signal: controller.signal })
       .then((res) => {
         if (!res.ok) throw new Error(`/.netlify/functions/sales: ${res.status} ${res.statusText}`);
         return res.json();
@@ -44,10 +45,12 @@ export default function TablePage() {
         setLoading(false);
       })
       .catch((err) => {
+        if (err.name === 'AbortError') return;
         console.error('Failed to fetch sales', err);
         setFetchError('Failed to load sales. Please try again.');
         setLoading(false);
       });
+    return () => controller.abort();
   }, []);
 
   const filteredSales = useMemo(() => {

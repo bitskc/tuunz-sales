@@ -53,17 +53,23 @@ export default function MapPage() {
   }, []);
 
   useEffect(() => {
-    fetch('/.netlify/functions/sales')
-      .then((res) => res.json())
+    const controller = new AbortController();
+    fetch('/.netlify/functions/sales', { signal: controller.signal })
+      .then((res) => {
+        if (!res.ok) throw new Error(`/.netlify/functions/sales: ${res.status} ${res.statusText}`);
+        return res.json();
+      })
       .then((data) => {
         setSales(data);
         setLoading(false);
       })
       .catch((err) => {
+        if (err.name === 'AbortError') return;
         console.error('Failed to fetch sales', err);
         setFetchError('Failed to load sales. Please try again.');
         setLoading(false);
       });
+    return () => controller.abort();
   }, []);
 
   const filteredSales = useMemo(
