@@ -431,6 +431,8 @@ Memoization should be applied only where profiling shows repeated expensive rend
 
 Google Sheets requires full-row scans for many lookup and rate-limit operations through the current library usage. It has no transaction/isolation guarantees for concurrent edits, approval happens manually outside the app, and all owner edits reset approval. A future Supabase/Postgres migration should be documented separately if listing volume grows.
 
+**Migration trigger criteria:** begin migration planning when either (a) the p95 origin response latency on `/.netlify/functions/sales` or `/.netlify/functions/events` exceeds **3 seconds** measured without CDN cache, or (b) the combined approved row count across sales and events exceeds **1,000 rows**, whichever comes first. Neither threshold requires an immediate cut-over — it signals that the cost of migration is lower than the cost of continued Google Sheets latency.
+
 ## 7. Recommended Implementation Plan
 
 ### Phase 1: Privacy, Direct Links, and Blank-Screen Prevention
@@ -559,4 +561,6 @@ Google Sheets requires full-row scans for many lookup and rate-limit operations 
 3. Public serializers exclude `email`, `userId`, `approvalNotes`, and `approved`.
 4. Maximum image count is `4`, matching the current upload UI.
 5. Sales/events public GET rate limiting is deferred until after caching and platform controls are evaluated.
-6. React Query is deferred; choose React Query or a shared local provider in a separate dependency decision.
+6. React Query is deferred indefinitely. The browser HTTP cache plus SPA route isolation (pages do not render simultaneously) already deduplicate public data fetches. Revisit only if two or more simultaneously-rendered views require the same public data.
+7. A shared data provider context for sales/events is not added. It would duplicate a benefit already provided by HTTP cache and would introduce state-lifecycle complexity (invalidation, stale detection) that the current co-located `useState`/`useEffect` pattern avoids cleanly.
+8. Netlify platform-level rate limiting (`[[rateLimit]]`) requires a Pro plan or higher. Stanzas are documented in `netlify.toml` comments, ready to enable on plan upgrade. In-memory function-level GET rate limiting is not implemented (unreliable across serverless instances).

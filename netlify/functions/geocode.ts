@@ -1,6 +1,13 @@
 import { Handler } from '@netlify/functions';
 
 const BASE_URL = 'https://nominatim.openstreetmap.org/search';
+const MAX_GEOCODE_QUERY_LENGTH = 300;
+
+const NO_STORE = { 'Cache-Control': 'no-store' };
+const PUBLIC_CACHE = {
+  'Cache-Control': 'public, max-age=86400, stale-while-revalidate=3600',
+  'Netlify-CDN-Cache-Control': 'public, max-age=86400, stale-while-revalidate=3600',
+};
 
 export interface Suggestion {
   label: string;
@@ -24,9 +31,14 @@ function buildLabel(addr: Record<string, string> | undefined, displayName: strin
 const handler: Handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, body: 'ok' };
 
-  const q = event.queryStringParameters?.q;
+  const raw = event.queryStringParameters?.q ?? '';
+  const q = raw.trim();
+
   if (!q) {
-    return { statusCode: 400, body: 'Missing query' };
+    return { statusCode: 400, headers: NO_STORE, body: 'Query is required' };
+  }
+  if (q.length > MAX_GEOCODE_QUERY_LENGTH) {
+    return { statusCode: 400, headers: NO_STORE, body: 'Query too long' };
   }
 
   try {
@@ -43,12 +55,12 @@ const handler: Handler = async (event) => {
     }));
     return {
       statusCode: 200,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...PUBLIC_CACHE },
       body: JSON.stringify(suggestions),
     };
   } catch (error) {
     console.error('Geocode failed', error);
-    return { statusCode: 500, body: 'Geocoding failed' };
+    return { statusCode: 500, headers: NO_STORE, body: 'Geocoding failed' };
   }
 };
 

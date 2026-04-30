@@ -15,3 +15,29 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# ── Platform-level rate limiting ──────────────────────────────────────────────
+# Netlify native [[rateLimit]] blocks require a Pro plan or higher.
+# Activating these on a free/starter plan causes a deploy error.
+# Uncomment and adjust when the account plan supports it.
+# See: https://docs.netlify.com/security/secure-access-to-sites/rate-limiting/
+#
+# Geocode proxy — tightest limit; it proxies an external API.
+# [[rateLimit]]
+#   to = "/.netlify/functions/geocode"
+#   rate = 60
+#   window = "minute"
+#   action = "block"
+#
+# Public sales/events reads — generous; CDN cache absorbs most traffic.
+# [[rateLimit]]
+#   to = "/.netlify/functions/sales"
+#   rate = 200
+#   window = "minute"
+#   action = "block"
+#
+# [[rateLimit]]
+#   to = "/.netlify/functions/events"
+#   rate = 200
+#   window = "minute"
+#   action = "block"
