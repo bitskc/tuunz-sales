@@ -291,6 +291,11 @@ export default function PostPage() {
 
       lat = parseFloat(geocodeData[0].lat);
       lng = parseFloat(geocodeData[0].lon);
+
+      if (!Number.isFinite(lat) || lat < -90 || lat > 90 ||
+          !Number.isFinite(lng) || lng < -180 || lng > 180) {
+        throw new Error('Geocode returned an invalid location. Please try a different address.');
+      }
     }
 
     const token = await getToken();

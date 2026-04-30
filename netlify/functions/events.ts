@@ -54,6 +54,106 @@ const PUBLIC_CACHE_HEADERS = {
   'Netlify-CDN-Cache-Control': 'public, max-age=60, stale-while-revalidate=300',
 } as const;
 
+// --- Input validation ---
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const HHMM_REGEX = /^\d{2}:\d{2}$/;
+const MAX_IMAGES = 4;
+const VALID_CATEGORIES = new Set([
+  'Music', 'Food & Drink', 'Market', 'Festival',
+  'Sports', 'Community', 'Arts & Culture', 'Other',
+]);
+
+function isValidHttpUrl(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  try {
+    const u = new URL(value);
+    return u.protocol === 'http:' || u.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Validates fields common to both POST and PUT event handlers.
+ * `clientId` is only checked on POST (omit the key on PUT).
+ * Returns a human-readable error string, or null if all fields pass.
+ */
+function validateEventFields({
+  clientId,
+  title,
+  description,
+  address,
+  lat,
+  lng,
+  startTime,
+  endTime,
+  images,
+  category,
+  websiteUrl,
+  cost,
+}: {
+  clientId?: unknown;
+  title: unknown;
+  description: unknown;
+  address: unknown;
+  lat: unknown;
+  lng: unknown;
+  startTime?: unknown;
+  endTime?: unknown;
+  images?: unknown;
+  category?: unknown;
+  websiteUrl?: unknown;
+  cost?: unknown;
+}): string | null {
+  if (clientId !== undefined && (typeof clientId !== 'string' || !UUID_REGEX.test(clientId))) {
+    return 'Invalid id format';
+  }
+  if (typeof title !== 'string' || title.trim().length === 0) return 'title is required';
+  if (title.length > 200) return 'title must be 200 characters or fewer';
+  if (typeof description !== 'string' || description.trim().length === 0) return 'description is required';
+  if (description.length > 2000) return 'description must be 2000 characters or fewer';
+  if (typeof address !== 'string' || address.trim().length === 0) return 'address is required';
+  if (address.length > 500) return 'address must be 500 characters or fewer';
+
+  const latN = typeof lat === 'number' ? lat : parseFloat(String(lat));
+  const lngN = typeof lng === 'number' ? lng : parseFloat(String(lng));
+  if (!Number.isFinite(latN) || latN < -90 || latN > 90) return 'Invalid latitude';
+  if (!Number.isFinite(lngN) || lngN < -180 || lngN > 180) return 'Invalid longitude';
+
+  if (startTime !== undefined && startTime !== '' &&
+      (typeof startTime !== 'string' || !HHMM_REGEX.test(startTime))) {
+    return 'Invalid startTime format (expected HH:MM)';
+  }
+  if (endTime !== undefined && endTime !== '' &&
+      (typeof endTime !== 'string' || !HHMM_REGEX.test(endTime))) {
+    return 'Invalid endTime format (expected HH:MM)';
+  }
+
+  if (images !== undefined) {
+    if (!Array.isArray(images)) return 'images must be an array';
+    if (images.length > MAX_IMAGES) return `Too many images (maximum ${MAX_IMAGES})`;
+    for (const img of images) {
+      if (typeof img !== 'string' || !img.startsWith('https://')) return 'Invalid image URL';
+    }
+  }
+
+  if (category !== undefined && category !== '' &&
+      (typeof category !== 'string' || !VALID_CATEGORIES.has(category))) {
+    return 'Invalid category';
+  }
+
+  if (websiteUrl !== undefined && websiteUrl !== '' && !isValidHttpUrl(websiteUrl)) {
+    return 'Invalid websiteUrl (must be http or https)';
+  }
+
+  if (cost !== undefined && typeof cost === 'string' && cost.length > 100) {
+    return 'cost must be 100 characters or fewer';
+  }
+
+  return null;
+}
+
 // --- Auth helpers ---
 
 function extractBearer(event: HandlerEvent): string | null {
@@ -386,7 +486,7 @@ async function sendAdminNotification(submitterEmail: string, event: Event, clien
           ${event.images && event.images.length > 0
             ? `<p style="margin-top:16px"><strong>Photos (${event.images.length}):</strong></p>
                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">
-                 ${event.images.map((url) => `<img src="${url}" alt="event photo" style="width:160px;height:120px;object-fit:cover;border-radius:4px;border:1px solid #e4e4e7">`).join('')}
+                 ${event.images.map((url) => `<img src="${escapeHtml(url)}" alt="event photo" style="width:160px;height:120px;object-fit:cover;border-radius:4px;border:1px solid #e4e4e7">`).join('')}
                </div>`
             : '<p style="margin-top:12px;color:#71717a"><em>No photos submitted.</em></p>'}
           <p style="margin-top:16px">
@@ -469,9 +569,9 @@ const handler: Handler = async (event) => {
       const normalizedStartDate = normalizeIsoDate(startDate);
       const normalizedEndDate = endDate ? normalizeIsoDate(endDate) : normalizedStartDate;
 
-      if (!title || !description || !address || typeof address !== 'string' || lat === undefined || lng === undefined || !normalizedStartDate) {
-        return { statusCode: 400, body: 'Missing required fields' };
-      }
+      const fieldError = validateEventFields({ clientId, title, description, address, lat, lng, startTime, endTime, images, category, websiteUrl, cost });
+      if (fieldError) return { statusCode: 400, body: fieldError };
+      if (!normalizedStartDate) return { statusCode: 400, body: 'Invalid or missing startDate' };
       if (endDate && !normalizedEndDate) {
         return { statusCode: 400, body: 'Invalid endDate' };
       }
@@ -543,9 +643,9 @@ const handler: Handler = async (event) => {
       const normalizedStartDate = normalizeIsoDate(startDate);
       const normalizedEndDate = endDate ? normalizeIsoDate(endDate) : normalizedStartDate;
 
-      if (!title || !description || !address || typeof address !== 'string' || lat === undefined || lng === undefined || !normalizedStartDate) {
-        return { statusCode: 400, body: 'Missing required fields' };
-      }
+      const fieldError = validateEventFields({ title, description, address, lat, lng, startTime, endTime, images, category, websiteUrl, cost });
+      if (fieldError) return { statusCode: 400, body: fieldError };
+      if (!normalizedStartDate) return { statusCode: 400, body: 'Invalid or missing startDate' };
       if (endDate && !normalizedEndDate) return { statusCode: 400, body: 'Invalid endDate' };
       if (normalizedEndDate && normalizedEndDate < normalizedStartDate) {
         return { statusCode: 400, body: 'End date cannot be before start date' };
