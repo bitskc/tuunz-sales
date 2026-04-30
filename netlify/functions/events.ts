@@ -127,6 +127,37 @@ function normalizeIsoDate(value: unknown): string {
   }
 }
 
+/** Returns today's calendar date in the America/Chicago time zone as YYYY-MM-DD. */
+function toChicagoDateString(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date());
+}
+
+/**
+ * Returns a copy of an Event containing only the fields safe for public
+ * consumption. Intentionally omits email, userId, approved, and approvalNotes.
+ */
+function toPublicEvent(evt: Event): Event {
+  return {
+    id: evt.id,
+    title: evt.title,
+    description: evt.description,
+    address: evt.address,
+    lat: evt.lat,
+    lng: evt.lng,
+    startDate: evt.startDate,
+    endDate: evt.endDate,
+    startTime: evt.startTime,
+    endTime: evt.endTime,
+    category: evt.category,
+    websiteUrl: evt.websiteUrl,
+    cost: evt.cost,
+    createdAt: evt.createdAt,
+    images: evt.images,
+    zip: evt.zip,
+    // email, userId, approved, approvalNotes intentionally omitted
+  };
+}
+
 function extractZip(address: string): string {
   const match = address.match(/\b(\d{5})(?:-\d{4})?\b/);
   return match ? match[1] : '';
@@ -205,13 +236,19 @@ async function getEvents(): Promise<Event[]> {
     return [];
   }
 
+  const today = toChicagoDateString();
+
   try {
     const sheet = getEventsSheet(sheetDoc);
     const rows = await sheet.getRows();
-    return rows.filter((row) => row.get('approved') === 'y').map((row) => {
-      const { approvalNotes: _approvalNotes, ...publicEvent } = rowToEvent(row);
-      return publicEvent;
-    });
+    return rows
+      .filter((row) => {
+        if (row.get('approved') !== 'y') return false;
+        const endDate = normalizeIsoDate(row.get('endDate')) || normalizeIsoDate(row.get('startDate'));
+        if (!endDate) return false;
+        return endDate >= today;
+      })
+      .map((row) => toPublicEvent(rowToEvent(row)));
   } catch (error) {
     console.error('Error fetching events:', error);
     if (process.env.ALLOW_MOCK_DATA === '1') return createMockEvents();
@@ -298,7 +335,8 @@ async function sendConfirmationEmail(email: string, event: Event) {
           <p>We received your event listing: <strong>${escapeHtml(event.title)}</strong></p>
           <p><strong>Address:</strong> ${escapeHtml(event.address)}<br/>
           <strong>Date:</strong> ${escapeHtml(dateStr)}</p>
-          <p>Once it's reviewed and approved, it will appear on <a href="https://events.tuunz.com">events.tuunz.com</a>.</p>
+          <p>Your event is pending review. Once approved, it will appear on <a href="https://events.tuunz.com">events.tuunz.com</a>.</p>
+          <p>View your event (available once approved): <a href="https://events.tuunz.com/events/${event.id}">https://events.tuunz.com/events/${event.id}</a></p>
           <p>Thanks for posting!</p>
           <p>— The Tuunz Team</p>
         `,
@@ -376,6 +414,24 @@ const handler: Handler = async (event) => {
       if (!user) return { statusCode: 401, body: 'Unauthorized' };
       const events = await getMyEvents(user.id);
       return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(events) };
+    }
+    // Single event by ID
+    const eventId = event.queryStringParameters?.id;
+    if (eventId) {
+      const events = await getEvents();
+      const found = events.find((e) => e.id === eventId);
+      if (!found) {
+        return {
+          statusCode: 404,
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+          body: JSON.stringify({ error: 'Event not found' }),
+        };
+      }
+      return {
+        statusCode: 200,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(found),
+      };
     }
     const events = await getEvents();
     return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(events) };

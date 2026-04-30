@@ -22,6 +22,7 @@ import MyEventsPage from './pages/MyEventsPage';
 import EventPage from './pages/EventPage';
 import SavedEventsPage from './pages/SavedEventsPage';
 import AdminPage from './pages/AdminPage';
+import NotFoundPage from './pages/NotFoundPage';
 
 const defaultRoute = window.location.hostname.startsWith('events') ? '/events' : '/table';
 
@@ -48,6 +49,7 @@ export default function App() {
           <Route path="events/saved" element={<SavedEventsPage />} />
           <Route path="events/:id" element={<EventPage />} />
           <Route path="admin" element={<AdminPage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

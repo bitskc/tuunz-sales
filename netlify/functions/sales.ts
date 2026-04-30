@@ -149,6 +149,35 @@ function normalizeIsoDate(value: unknown): string {
   }
 }
 
+/** Returns today's calendar date in the America/Chicago time zone as YYYY-MM-DD. */
+function toChicagoDateString(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date());
+}
+
+/**
+ * Returns a copy of a GarageSale containing only the fields safe for public
+ * consumption. Intentionally omits email, userId, approved, and approvalNotes.
+ */
+function toPublicSale(sale: GarageSale): GarageSale {
+  return {
+    id: sale.id,
+    title: sale.title,
+    description: sale.description,
+    address: sale.address,
+    lat: sale.lat,
+    lng: sale.lng,
+    startDate: sale.startDate,
+    endDate: sale.endDate,
+    startTime: sale.startTime,
+    endTime: sale.endTime,
+    createdAt: sale.createdAt,
+    images: sale.images,
+    zip: sale.zip,
+    liveStatus: sale.liveStatus,
+    // email, userId, approved, approvalNotes intentionally omitted
+  };
+}
+
 
 function rowToSale(row: any): GarageSale {
   const startDate = normalizeIsoDate(row.get('startDate'));
@@ -183,7 +212,7 @@ async function getSales(): Promise<GarageSale[]> {
     return [];
   }
 
-  const today = format(new Date(), 'yyyy-MM-dd');
+  const today = toChicagoDateString();
 
   try {
     const sheet = getSalesSheet(sheetDoc);
@@ -192,12 +221,10 @@ async function getSales(): Promise<GarageSale[]> {
       .filter((row) => {
         if (row.get('approved') !== 'y') return false;
         const endDate = normalizeIsoDate(row.get('endDate')) || normalizeIsoDate(row.get('startDate'));
+        if (!endDate) return false;
         return endDate >= today;
       })
-      .map((row) => {
-        const { approvalNotes: _approvalNotes, ...publicSale } = rowToSale(row);
-        return publicSale;
-      });
+      .map((row) => toPublicSale(rowToSale(row)));
   } catch (error) {
     console.error('Error fetching sales:', error);
     if (process.env.ALLOW_MOCK_DATA === '1') return createMockSales();
@@ -293,7 +320,7 @@ async function sendConfirmationEmail(email: string, sale: GarageSale) {
           <p>We received your garage sale listing: <strong>${escapeHtml(sale.title)}</strong></p>
           <p><strong>Address:</strong> ${escapeHtml(sale.address)}<br/>
           <strong>Date:</strong> ${escapeHtml(dateStr)}</p>
-          <p>Once it's reviewed and approved, it will appear on <a href="https://sales.tuunz.com">sales.tuunz.com</a>.</p>
+          <p>Your listing is pending review. Once approved, it will appear on <a href="https://sales.tuunz.com">sales.tuunz.com</a>.</p>
           <p>View your listing (available once approved): <a href="https://sales.tuunz.com/sale/${sale.id}">https://sales.tuunz.com/sale/${sale.id}</a></p>
           <p>Thanks for posting!</p>
           <p>— The Tuunz Team</p>

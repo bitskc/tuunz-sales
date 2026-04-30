@@ -22,27 +22,40 @@ export default function EventPage() {
   const { toggleSave, isSaved } = useSavedEvents();
 
   useEffect(() => {
-    if (!id) return;
-    fetch('/.netlify/functions/events')
+    if (!id) {
+      setLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    fetch(`/.netlify/functions/events?id=${encodeURIComponent(id)}`, { signal: controller.signal })
       .then((res) => {
+        if (res.status === 404) {
+          const e: any = new Error('not_found');
+          e.notFound = true;
+          throw e;
+        }
         if (!res.ok) throw new Error(`events: ${res.status} ${res.statusText}`);
         return res.json();
       })
-      .then((data: Event[]) => {
-        const found = data.find((e) => e.id === id);
-        if (found) {
-          setEvent(found);
-          setPageSeo(
-            found.title,
-            `${found.description.slice(0, 120)} — ${found.address}`,
-            `/events/${found.id}`
-          );
-        } else {
-          setError('Event not found.');
-        }
+      .then((data: Event) => {
+        setEvent(data);
+        setLoading(false);
+        setPageSeo(
+          data.title,
+          `${data.description.slice(0, 120)} — ${data.address}`,
+          `/events/${data.id}`
+        );
       })
-      .catch(() => setError('Failed to load event.'))
-      .finally(() => setLoading(false));
+      .catch((err: any) => {
+        if (err.name === 'AbortError') return;
+        setLoading(false);
+        if (err.notFound) {
+          setError('not_found');
+        } else {
+          setError('network_error');
+        }
+      });
+    return () => controller.abort();
   }, [id]);
 
   if (loading) {
@@ -55,8 +68,14 @@ export default function EventPage() {
 
   if (error || !event) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center py-20 gap-4">
-        <p className="text-zinc-500">{error || 'Event not found.'}</p>
+      <div role="alert" className="flex-1 flex flex-col items-center justify-center py-20 gap-4">
+        <p className="text-zinc-500">
+          {error === 'not_found'
+            ? 'This event is not currently available. It may still be pending review, expired, or no longer public.'
+            : error
+            ? 'Failed to load this event.'
+            : 'Event not found.'}
+        </p>
         <Link to="/events" className="text-sm font-medium text-zinc-900 hover:underline flex items-center gap-1">
           <ArrowLeft className="w-4 h-4" /> Back to events
         </Link>
