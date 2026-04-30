@@ -98,7 +98,13 @@ export default function TablePage() {
   };
 
   const renderTableRows = (rows: GarageSale[]) => rows.map((sale) => (
-    <tr key={sale.id} className="hover:bg-zinc-50 transition-colors cursor-pointer" onClick={() => setSelectedSale(sale)}>
+    <tr
+      key={sale.id}
+      tabIndex={0}
+      className="hover:bg-zinc-50 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-900"
+      onClick={() => setSelectedSale(sale)}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedSale(sale); } }}
+    >
       <td className="px-5 py-4">
         <div className="font-semibold text-zinc-900">{sale.title}</div>
         <div className="text-zinc-500 text-sm line-clamp-2 mt-0.5 max-w-md">{sale.description}</div>
@@ -121,7 +127,14 @@ export default function TablePage() {
   ));
 
   const renderMobileCards = (rows: GarageSale[]) => rows.map((sale) => (
-    <div key={sale.id} className="bg-white rounded-xl border border-zinc-200 p-4">
+    <div
+      key={sale.id}
+      role="button"
+      tabIndex={0}
+      className="bg-white rounded-xl border border-zinc-200 p-4 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900"
+      onClick={() => setSelectedSale(sale)}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedSale(sale); } }}
+    >
       <h3 className="font-semibold text-zinc-900 line-clamp-1">{sale.title}</h3>
       <p className="text-zinc-500 text-xs line-clamp-1 mt-0.5">{sale.description}</p>
       {(() => { const badge = getStatusBadge(sale.liveStatus); return badge ? <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium mt-1.5 ${badge.className}`}>{badge.icon} {badge.label}</span> : null; })()}
@@ -200,15 +213,15 @@ export default function TablePage() {
                 <div className="hidden md:block bg-white rounded-xl border border-zinc-200 overflow-hidden mb-3">
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm text-left">
-                      <thead className="bg-zinc-50 border-b border-zinc-200">
-                        <tr>
-                          <th className="px-4 py-3 font-semibold text-zinc-700">Title</th>
-                          <th className="px-4 py-3 font-semibold text-zinc-700">Address</th>
-                          <th className="px-4 py-3 font-semibold text-zinc-700">Dates</th>
-                          <th className="px-4 py-3 font-semibold text-zinc-700">Time</th>
-                          <th className="px-4 py-3 font-semibold text-zinc-700 text-right">Directions</th>
-                        </tr>
-                      </thead>
+                       <thead className="bg-zinc-50 border-b border-zinc-200">
+                         <tr>
+                           <th scope="col" className="px-4 py-3 font-semibold text-zinc-700">Title</th>
+                           <th scope="col" className="px-4 py-3 font-semibold text-zinc-700">Address</th>
+                           <th scope="col" className="px-4 py-3 font-semibold text-zinc-700">Dates</th>
+                           <th scope="col" className="px-4 py-3 font-semibold text-zinc-700">Time</th>
+                           <th scope="col" className="px-4 py-3 font-semibold text-zinc-700 text-right">Directions</th>
+                         </tr>
+                       </thead>
                       <tbody className="divide-y divide-zinc-100">{renderTableRows(zipSales)}</tbody>
                     </table>
                   </div>
@@ -222,21 +235,21 @@ export default function TablePage() {
             <div className="hidden md:block bg-white rounded-xl border border-zinc-200 overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm text-left">
-                  <thead className="bg-zinc-50 border-b border-zinc-200">
-                    <tr>
-                      <th className="px-4 py-3 font-semibold text-zinc-700 cursor-pointer hover:bg-zinc-100 transition-colors select-none" onClick={() => toggleSort('title')}>
-                        <span className="inline-flex items-center gap-1">Title <SortIcon column="title" /></span>
-                      </th>
-                      <th className="px-4 py-3 font-semibold text-zinc-700 cursor-pointer hover:bg-zinc-100 transition-colors select-none" onClick={() => toggleSort('address')}>
-                        <span className="inline-flex items-center gap-1">Address <SortIcon column="address" /></span>
-                      </th>
-                      <th className="px-4 py-3 font-semibold text-zinc-700 cursor-pointer hover:bg-zinc-100 transition-colors select-none" onClick={() => toggleSort('startDate')}>
-                        <span className="inline-flex items-center gap-1">Dates <SortIcon column="startDate" /></span>
-                      </th>
-                      <th className="px-4 py-3 font-semibold text-zinc-700">Time</th>
-                      <th className="px-4 py-3 font-semibold text-zinc-700 text-right">Directions</th>
-                    </tr>
-                  </thead>
+                   <thead className="bg-zinc-50 border-b border-zinc-200">
+                     <tr>
+                       <th scope="col" aria-sort={sortKey === 'title' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'} className="px-4 py-3 font-semibold text-zinc-700">
+                         <button type="button" onClick={() => toggleSort('title')} className="inline-flex items-center gap-1 hover:text-zinc-900 transition-colors select-none">Title <SortIcon column="title" /></button>
+                       </th>
+                       <th scope="col" aria-sort={sortKey === 'address' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'} className="px-4 py-3 font-semibold text-zinc-700">
+                         <button type="button" onClick={() => toggleSort('address')} className="inline-flex items-center gap-1 hover:text-zinc-900 transition-colors select-none">Address <SortIcon column="address" /></button>
+                       </th>
+                       <th scope="col" aria-sort={sortKey === 'startDate' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'} className="px-4 py-3 font-semibold text-zinc-700">
+                         <button type="button" onClick={() => toggleSort('startDate')} className="inline-flex items-center gap-1 hover:text-zinc-900 transition-colors select-none">Dates <SortIcon column="startDate" /></button>
+                       </th>
+                       <th scope="col" className="px-4 py-3 font-semibold text-zinc-700">Time</th>
+                       <th scope="col" className="px-4 py-3 font-semibold text-zinc-700 text-right">Directions</th>
+                     </tr>
+                   </thead>
                   <tbody className="divide-y divide-zinc-100">{renderTableRows(filteredSales)}</tbody>
                 </table>
               </div>

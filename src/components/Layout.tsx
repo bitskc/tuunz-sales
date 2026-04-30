@@ -26,11 +26,15 @@ export default function Layout() {
   const { user, login, logout, isAdmin } = useIdentity();
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
   const location = useLocation();
   const isEventsHost = window.location.hostname.startsWith('events');
 
   // Close the More menu when the route changes
   useEffect(() => { setMoreOpen(false); }, [location.pathname]);
+
+  // Move focus to main content on route change (skip-to-content behaviour)
+  useEffect(() => { mainRef.current?.focus(); }, [location.pathname]);
 
   // Close when clicking outside the More popover
   useEffect(() => {
@@ -254,7 +258,7 @@ export default function Layout() {
       </header>
 
       {/* ────────────────── Main content ────────────────── */}
-      <main className="flex-1 flex flex-col pb-16 sm:pb-0">
+      <main ref={mainRef} tabIndex={-1} className="flex-1 flex flex-col pb-16 sm:pb-0 focus:outline-none">
         <ErrorBoundary>
           <Outlet />
         </ErrorBoundary>

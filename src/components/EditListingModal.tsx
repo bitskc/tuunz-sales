@@ -4,6 +4,7 @@ import { X, MapPin, Calendar, Clock, AlignLeft, Type, Loader2, ImagePlus, AlertC
 import { useIdentity } from '../identity';
 import { resizeImage } from '../utils/resizeImage';
 import { supabase } from '../supabase';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 interface Suggestion {
   label: string;
@@ -53,11 +54,14 @@ export default function EditListingModal({ sale, onClose, onSave }: Props) {
   const [newPreviews, setNewPreviews] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const newPreviewsRef = useRef<string[]>([]);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   const totalPhotos = existingImages.length + newFiles.length;
+
+  useFocusTrap(dialogRef);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -208,12 +212,19 @@ export default function EditListingModal({ sale, onClose, onSave }: Props) {
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4"
       onClick={(e) => e.target === e.currentTarget && !saving && onClose()}
     >
-      <div className="bg-white w-full sm:max-w-2xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[95dvh] overflow-hidden">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-listing-title"
+        className="bg-white w-full sm:max-w-2xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[95dvh] overflow-hidden"
+      >
 
         <div className="flex items-center justify-between p-6 border-b border-zinc-100 flex-shrink-0">
-          <h2 className="text-xl font-bold text-zinc-900">Edit Listing</h2>
+          <h2 id="edit-listing-title" className="text-xl font-bold text-zinc-900">Edit Listing</h2>
           <button
             type="button"
+            aria-label="Close"
             onClick={onClose}
             disabled={saving}
             className="p-1.5 rounded-full text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 disabled:opacity-50 transition-colors"
@@ -225,7 +236,7 @@ export default function EditListingModal({ sale, onClose, onSave }: Props) {
         <div className="overflow-y-auto flex-1">
           <form onSubmit={handleSubmit} className="p-6 space-y-5">
             {error && (
-              <div className="flex items-start gap-2 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md text-sm">
+              <div role="alert" className="flex items-start gap-2 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md text-sm">
                 <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
                 {error}
               </div>
@@ -279,6 +290,7 @@ export default function EditListingModal({ sale, onClose, onSave }: Props) {
                     <img src={url} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
                     <button
                       type="button"
+                      aria-label={`Remove photo ${i + 1}`}
                       onClick={() => handleRemoveExisting(i)}
                       className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-0.5 hover:bg-black/80"
                     >
@@ -291,6 +303,7 @@ export default function EditListingModal({ sale, onClose, onSave }: Props) {
                     <img src={src} alt={`New photo ${i + 1}`} className="w-full h-full object-cover" />
                     <button
                       type="button"
+                      aria-label={`Remove new photo ${i + 1}`}
                       onClick={() => handleRemoveNew(i)}
                       className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-0.5 hover:bg-black/80"
                     >

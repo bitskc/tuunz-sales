@@ -75,8 +75,11 @@ export default function CardPage() {
   const renderCard = (sale: GarageSale) => (
     <div
       key={sale.id}
-      className="bg-white rounded-xl border border-zinc-200 overflow-hidden hover:shadow-md transition-shadow flex flex-col cursor-pointer"
+      role="button"
+      tabIndex={0}
+      className="bg-white rounded-xl border border-zinc-200 overflow-hidden hover:shadow-md transition-shadow flex flex-col cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900"
       onClick={() => setSelectedSale(sale)}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedSale(sale); } }}
     >
       {sale.images?.[0] && (
         <LazyImage src={sale.images[0]} alt={sale.title} className="w-full aspect-video object-cover" />

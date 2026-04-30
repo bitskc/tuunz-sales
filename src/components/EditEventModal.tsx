@@ -5,6 +5,7 @@ import { useIdentity } from '../identity';
 import { format } from 'date-fns';
 import { resizeImage } from '../utils/resizeImage';
 import { supabase } from '../supabase';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 interface Suggestion {
   label: string;
@@ -55,6 +56,7 @@ export default function EditEventModal({ event, onClose, onSave }: Props) {
   const [newPreviews, setNewPreviews] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const newPreviewsRef = useRef<string[]>([]);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -62,6 +64,19 @@ export default function EditEventModal({ event, onClose, onSave }: Props) {
 
   const todayStr = format(new Date(), 'yyyy-MM-dd');
   const totalPhotos = existingImages.length + newFiles.length;
+
+  useFocusTrap(dialogRef);
+
+  // Escape key + scroll lock
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape' && !loading) onClose(); };
+    document.addEventListener('keydown', handler);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', handler);
+      document.body.style.overflow = '';
+    };
+  }, [onClose, loading]);
 
   useEffect(() => {
     if (suggestionsTimerRef.current) clearTimeout(suggestionsTimerRef.current);
@@ -172,27 +187,40 @@ export default function EditEventModal({ event, onClose, onSave }: Props) {
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
       onClick={(e) => e.target === e.currentTarget && !loading && onClose()}
     >
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-event-title"
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto"
+      >
         <div className="flex items-center justify-between p-6 border-b border-zinc-100">
-          <h2 className="text-xl font-bold text-zinc-900">Edit Event</h2>
-          <button type="button" onClick={onClose} disabled={loading} className="p-1 rounded-md hover:bg-zinc-100 disabled:opacity-50">
+          <h2 id="edit-event-title" className="text-xl font-bold text-zinc-900">Edit Event</h2>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={onClose}
+            disabled={loading}
+            className="p-1 rounded-md hover:bg-zinc-100 disabled:opacity-50"
+          >
             <X className="w-5 h-5 text-zinc-500" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {error && (
-            <div className="flex items-start gap-2 bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-md text-sm">
+            <div role="alert" className="flex items-start gap-2 bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-md text-sm">
               <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
               {error}
             </div>
           )}
 
           <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">Title</label>
+            <label htmlFor="edit-event-title-input" className="block text-sm font-medium text-zinc-700 mb-1">Title</label>
             <div className="relative">
               <Type className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400 pointer-events-none" />
               <input
+                id="edit-event-title-input"
                 type="text" required value={title} onChange={(e) => setTitle(e.target.value)}
                 className="pl-9 block w-full border border-zinc-300 rounded-md py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm"
               />
@@ -200,10 +228,11 @@ export default function EditEventModal({ event, onClose, onSave }: Props) {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">Category</label>
+            <label htmlFor="edit-event-category" className="block text-sm font-medium text-zinc-700 mb-1">Category</label>
             <div className="relative">
               <Tag className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400 pointer-events-none" />
               <select
+                id="edit-event-category"
                 value={category} onChange={(e) => setCategory(e.target.value)}
                 className="pl-9 block w-full border border-zinc-300 rounded-md py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm appearance-none bg-white"
               >
@@ -214,10 +243,11 @@ export default function EditEventModal({ event, onClose, onSave }: Props) {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">Description</label>
+            <label htmlFor="edit-event-description" className="block text-sm font-medium text-zinc-700 mb-1">Description</label>
             <div className="relative">
               <AlignLeft className="absolute left-3 top-3 h-4 w-4 text-zinc-400 pointer-events-none" />
               <textarea
+                id="edit-event-description"
                 required rows={3} value={description} onChange={(e) => setDescription(e.target.value)}
                 className="pl-9 block w-full border border-zinc-300 rounded-md py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm"
               />
@@ -225,10 +255,11 @@ export default function EditEventModal({ event, onClose, onSave }: Props) {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">Venue / Address</label>
+            <label htmlFor="edit-event-address" className="block text-sm font-medium text-zinc-700 mb-1">Venue / Address</label>
             <div className="relative">
               <MapPin className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400 pointer-events-none" />
               <input
+                id="edit-event-address"
                 type="text" required value={address}
                 onChange={(e) => { setAddress(e.target.value); setQuery(e.target.value); }}
                 onBlur={() => setTimeout(() => setSuggestions([]), 200)}
@@ -249,19 +280,23 @@ export default function EditEventModal({ event, onClose, onSave }: Props) {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium text-zinc-700 mb-1">Start Date</label>
+              <label htmlFor="edit-event-start-date" className="block text-sm font-medium text-zinc-700 mb-1">Start Date</label>
               <div className="relative">
                 <Calendar className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400 pointer-events-none" />
-                <input type="date" required value={startDate}
+                <input
+                  id="edit-event-start-date"
+                  type="date" required value={startDate}
                   onChange={(e) => { setStartDate(e.target.value); if (!endDate) setEndDate(e.target.value); }}
                   className="pl-9 block w-full border border-zinc-300 rounded-md py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm" />
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-700 mb-1">End Date</label>
+              <label htmlFor="edit-event-end-date" className="block text-sm font-medium text-zinc-700 mb-1">End Date</label>
               <div className="relative">
                 <Calendar className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400 pointer-events-none" />
-                <input type="date" min={startDate || ''} value={endDate}
+                <input
+                  id="edit-event-end-date"
+                  type="date" min={startDate || ''} value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
                   className="pl-9 block w-full border border-zinc-300 rounded-md py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm" />
               </div>
@@ -270,10 +305,12 @@ export default function EditEventModal({ event, onClose, onSave }: Props) {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium text-zinc-700 mb-1">Start Time</label>
+              <label htmlFor="edit-event-start-time" className="block text-sm font-medium text-zinc-700 mb-1">Start Time</label>
               <div className="relative">
                 <Clock className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400 pointer-events-none" />
-                <select value={startTime} onChange={(e) => setStartTime(e.target.value)}
+                <select
+                  id="edit-event-start-time"
+                  value={startTime} onChange={(e) => setStartTime(e.target.value)}
                   className="pl-9 block w-full border border-zinc-300 rounded-md py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm appearance-none bg-white">
                   <option value="">No time</option>
                   {TIME_OPTIONS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
@@ -281,10 +318,12 @@ export default function EditEventModal({ event, onClose, onSave }: Props) {
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-700 mb-1">End Time</label>
+              <label htmlFor="edit-event-end-time" className="block text-sm font-medium text-zinc-700 mb-1">End Time</label>
               <div className="relative">
                 <Clock className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400 pointer-events-none" />
-                <select value={endTime} onChange={(e) => setEndTime(e.target.value)}
+                <select
+                  id="edit-event-end-time"
+                  value={endTime} onChange={(e) => setEndTime(e.target.value)}
                   className="pl-9 block w-full border border-zinc-300 rounded-md py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm appearance-none bg-white">
                   <option value="">No time</option>
                   {TIME_OPTIONS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
@@ -294,20 +333,24 @@ export default function EditEventModal({ event, onClose, onSave }: Props) {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">Website / Ticket URL</label>
+            <label htmlFor="edit-event-website" className="block text-sm font-medium text-zinc-700 mb-1">Website / Ticket URL</label>
             <div className="relative">
               <Globe className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400 pointer-events-none" />
-              <input type="url" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)}
+              <input
+                id="edit-event-website"
+                type="url" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)}
                 className="pl-9 block w-full border border-zinc-300 rounded-md py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm"
                 placeholder="https://..." />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">Cost</label>
+            <label htmlFor="edit-event-cost" className="block text-sm font-medium text-zinc-700 mb-1">Cost</label>
             <div className="relative">
               <DollarSign className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400 pointer-events-none" />
-              <input type="text" value={cost} onChange={(e) => setCost(e.target.value)}
+              <input
+                id="edit-event-cost"
+                type="text" value={cost} onChange={(e) => setCost(e.target.value)}
                 className="pl-9 block w-full border border-zinc-300 rounded-md py-2 px-3 focus:outline-none focus:ring-zinc-900 focus:border-zinc-900 sm:text-sm"
                 placeholder="Free, $10..." />
             </div>
@@ -331,6 +374,7 @@ export default function EditEventModal({ event, onClose, onSave }: Props) {
                   <img src={url} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
                   <button
                     type="button"
+                    aria-label={`Remove photo ${i + 1}`}
                     onClick={() => handleRemoveExisting(i)}
                     className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-0.5 hover:bg-black/80"
                   >
@@ -343,6 +387,7 @@ export default function EditEventModal({ event, onClose, onSave }: Props) {
                   <img src={src} alt={`New photo ${i + 1}`} className="w-full h-full object-cover" />
                   <button
                     type="button"
+                    aria-label={`Remove new photo ${i + 1}`}
                     onClick={() => handleRemoveNew(i)}
                     className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-0.5 hover:bg-black/80"
                   >
@@ -370,7 +415,9 @@ export default function EditEventModal({ event, onClose, onSave }: Props) {
             </button>
             <button type="submit" disabled={loading}
               className="flex-1 flex items-center justify-center gap-2 py-2 px-4 bg-zinc-900 text-white rounded-md text-sm font-medium hover:bg-zinc-800 disabled:opacity-50 transition-colors">
-              {loading ? <><Loader2 className="w-4 h-4 animate-spin" />Saving...</> : 'Save Changes'}
+              {loading
+                ? <><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /><span className="sr-only">Saving…</span>Saving...</>
+                : 'Save Changes'}
             </button>
           </div>
         </form>
