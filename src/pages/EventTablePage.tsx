@@ -83,25 +83,25 @@ export default function EventTablePage() {
         <table className="w-full text-sm">
           <thead className="bg-zinc-50 border-b border-zinc-200">
             <tr>
-              <th className="text-left px-4 py-3 font-medium text-zinc-500">
+              <th scope="col" aria-sort={sortKey === 'title' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'} className="text-left px-4 py-3 font-medium text-zinc-500">
                 <button className="flex items-center gap-1 hover:text-zinc-900" onClick={() => toggleSort('title')}>
                   Event <SortIcon k="title" />
                 </button>
               </th>
-              <th className="text-left px-4 py-3 font-medium text-zinc-500">
+              <th scope="col" aria-sort={sortKey === 'category' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'} className="text-left px-4 py-3 font-medium text-zinc-500">
                 <button className="flex items-center gap-1 hover:text-zinc-900" onClick={() => toggleSort('category')}>
                   Category <SortIcon k="category" />
                 </button>
               </th>
-              <th className="text-left px-4 py-3 font-medium text-zinc-500">
+              <th scope="col" aria-sort={sortKey === 'startDate' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'} className="text-left px-4 py-3 font-medium text-zinc-500">
                 <button className="flex items-center gap-1 hover:text-zinc-900" onClick={() => toggleSort('startDate')}>
                   Date <SortIcon k="startDate" />
                 </button>
               </th>
-              <th className="text-left px-4 py-3 font-medium text-zinc-500 hidden md:table-cell">Time</th>
-              <th className="text-left px-4 py-3 font-medium text-zinc-500 hidden lg:table-cell">Cost</th>
-              <th className="text-left px-4 py-3 font-medium text-zinc-500 hidden sm:table-cell">Address</th>
-              <th className="px-4 py-3" />
+              <th scope="col" className="text-left px-4 py-3 font-medium text-zinc-500 hidden md:table-cell">Time</th>
+              <th scope="col" className="text-left px-4 py-3 font-medium text-zinc-500 hidden lg:table-cell">Cost</th>
+              <th scope="col" className="text-left px-4 py-3 font-medium text-zinc-500 hidden sm:table-cell">Address</th>
+              <th scope="col" className="px-4 py-3" />
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100">
@@ -151,7 +151,7 @@ export default function EventTablePage() {
                       href={`https://www.google.com/maps/dir/?api=1&destination=${event.lat},${event.lng}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      title="Get directions"
+                      aria-label="Get directions"
                       className="p-1.5 rounded-md hover:bg-zinc-100 text-zinc-500 hover:text-zinc-900 transition-colors"
                     >
                       <Navigation className="w-4 h-4" />
@@ -161,7 +161,7 @@ export default function EventTablePage() {
                         href={event.websiteUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        title="Event website"
+                        aria-label="Event website"
                         className="p-1.5 rounded-md hover:bg-zinc-100 text-zinc-500 hover:text-zinc-900 transition-colors"
                       >
                         <ExternalLink className="w-4 h-4" />
@@ -171,7 +171,7 @@ export default function EventTablePage() {
                       type="button"
                       onClick={() => user ? toggleSave(event.id) : login()}
                       className="p-1.5 rounded-md hover:bg-zinc-100 transition-colors"
-                      title={isSaved(event.id) ? 'Remove from saved' : 'Save event'}
+                      aria-label={isSaved(event.id) ? 'Remove from saved' : 'Save event'}
                     >
                       <Heart className={`w-4 h-4 ${isSaved(event.id) ? 'fill-red-500 text-red-500' : 'text-zinc-300 hover:text-red-400'}`} />
                     </button>
@@ -194,6 +194,7 @@ export default function EventTablePage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <input
               type="text"
+              aria-label="Search events"
               placeholder="Search events..."
               value={filters.search}
               onChange={(e) => setFilter('search', e.target.value)}
@@ -201,6 +202,7 @@ export default function EventTablePage() {
             />
             <input
               type="text"
+              aria-label="City"
               placeholder="City"
               value={filters.city}
               onChange={(e) => setFilter('city', e.target.value)}
@@ -208,12 +210,14 @@ export default function EventTablePage() {
             />
             <input
               type="text"
+              aria-label="ZIP code"
               placeholder="ZIP"
               value={filters.zip}
               onChange={(e) => setFilter('zip', e.target.value)}
               className="w-full px-3 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm"
             />
             <select
+              aria-label="Filter by category"
               value={filters.category}
               onChange={(e) => setFilter('category', e.target.value)}
               className="w-full px-3 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm bg-white"
@@ -224,12 +228,14 @@ export default function EventTablePage() {
             <div className="flex gap-2">
               <input
                 type="date"
+                aria-label="Start date"
                 value={filters.startDate || ''}
                 onChange={(e) => setFilter('startDate', e.target.value)}
                 className="w-full px-3 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm"
               />
               <input
                 type="date"
+                aria-label="End date"
                 value={filters.endDate || ''}
                 onChange={(e) => setFilter('endDate', e.target.value)}
                 className="w-full px-3 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm"

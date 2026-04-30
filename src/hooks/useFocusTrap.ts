@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, RefObject } from 'react';
 
 const FOCUSABLE_SELECTORS = [
   'a[href]',
@@ -17,7 +17,7 @@ const FOCUSABLE_SELECTORS = [
  * On unmount: restores focus to the previously-focused element.
  */
 export function useFocusTrap(
-  containerRef: React.RefObject<HTMLElement | null>,
+  containerRef: RefObject<HTMLElement | null>,
   active = true,
 ) {
   useEffect(() => {

@@ -542,6 +542,7 @@ const handler: Handler = async (event) => {
     if (!user) return { statusCode: 401, body: 'Unauthorized' };
 
     if (!event.body) return { statusCode: 400, body: 'Missing body' };
+    if (event.body.length > 1_000_000) return { statusCode: 413, body: 'Request body too large' };
 
     try {
       const parsed = JSON.parse(event.body);
@@ -603,7 +604,7 @@ const handler: Handler = async (event) => {
       };
     } catch (error: any) {
       console.error('Error adding sale:', error);
-      return { statusCode: 500, body: error?.message || 'Failed to add sale' };
+      return { statusCode: 500, body: 'Failed to add sale' };
     }
   }
 
@@ -616,6 +617,7 @@ const handler: Handler = async (event) => {
     const id = event.queryStringParameters?.id;
     if (!id) return { statusCode: 400, body: 'Missing sale id' };
     if (!event.body) return { statusCode: 400, body: 'Missing body' };
+    if (event.body.length > 1_000_000) return { statusCode: 413, body: 'Request body too large' };
 
     try {
       const { title, description, address, lat, lng, startDate, endDate, startTime, endTime, images } = JSON.parse(event.body);
@@ -682,7 +684,7 @@ const handler: Handler = async (event) => {
       };
     } catch (error: any) {
       console.error('Error updating sale:', error);
-      return { statusCode: 500, body: error?.message || 'Failed to update sale' };
+      return { statusCode: 500, body: 'Failed to update sale' };
     }
   }
 
@@ -711,7 +713,7 @@ const handler: Handler = async (event) => {
         await row.save({ raw: true } as any);
         return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ok: true }) };
       } catch (error: any) {
-        return { statusCode: 500, body: error?.message || 'Failed to update approval' };
+        return { statusCode: 500, body: 'Failed to update approval' };
       }
     }
 
@@ -740,7 +742,7 @@ const handler: Handler = async (event) => {
       };
     } catch (error: any) {
       console.error('Error updating status:', error);
-      return { statusCode: 500, body: error?.message || 'Failed to update status' };
+      return { statusCode: 500, body: 'Failed to update status' };
     }
   }
 
@@ -771,7 +773,7 @@ const handler: Handler = async (event) => {
       };
     } catch (error: any) {
       console.error('Error deleting sale:', error);
-      return { statusCode: 500, body: error?.message || 'Failed to delete sale' };
+      return { statusCode: 500, body: 'Failed to delete sale' };
     }
   }
 

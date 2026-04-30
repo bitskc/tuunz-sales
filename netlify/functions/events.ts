@@ -561,6 +561,7 @@ const handler: Handler = async (event) => {
     if (!user) return { statusCode: 401, body: 'Unauthorized' };
 
     if (!event.body) return { statusCode: 400, body: 'Missing body' };
+    if (event.body.length > 1_000_000) return { statusCode: 413, body: 'Request body too large' };
 
     try {
       const parsed = JSON.parse(event.body);
@@ -623,7 +624,7 @@ const handler: Handler = async (event) => {
       return { statusCode: 201, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newEvent) };
     } catch (error: any) {
       console.error('Error adding event:', error);
-      return { statusCode: 500, body: error?.message || 'Failed to add event' };
+      return { statusCode: 500, body: 'Failed to add event' };
     }
   }
 
@@ -636,6 +637,7 @@ const handler: Handler = async (event) => {
     const id = event.queryStringParameters?.id;
     if (!id) return { statusCode: 400, body: 'Missing event id' };
     if (!event.body) return { statusCode: 400, body: 'Missing body' };
+    if (event.body.length > 1_000_000) return { statusCode: 413, body: 'Request body too large' };
 
     try {
       const { title, description, address, lat, lng, startDate, endDate, startTime, endTime, category, websiteUrl, cost, images } = JSON.parse(event.body);
@@ -701,7 +703,7 @@ const handler: Handler = async (event) => {
       return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updated) };
     } catch (error: any) {
       console.error('Error updating event:', error);
-      return { statusCode: 500, body: error?.message || 'Failed to update event' };
+      return { statusCode: 500, body: 'Failed to update event' };
     }
   }
 
@@ -729,7 +731,7 @@ const handler: Handler = async (event) => {
         await row.save({ raw: true } as any);
         return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ok: true }) };
       } catch (error: any) {
-        return { statusCode: 500, body: error?.message || 'Failed to update approval' };
+        return { statusCode: 500, body: 'Failed to update approval' };
       }
     }
 
@@ -758,7 +760,7 @@ const handler: Handler = async (event) => {
       return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ok: true }) };
     } catch (error: any) {
       console.error('Error deleting event:', error);
-      return { statusCode: 500, body: error?.message || 'Failed to delete event' };
+      return { statusCode: 500, body: 'Failed to delete event' };
     }
   }
 

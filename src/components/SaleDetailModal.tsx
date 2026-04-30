@@ -177,6 +177,7 @@ export default function SaleDetailModal({ sale, onClose }: Props) {
             {copied ? <Check className="w-4 h-4 text-green-600" /> : <Share2 className="w-4 h-4" />}
             {copied ? 'Link Copied!' : 'Share This Sale'}
           </button>
+          <span aria-live="polite" className="sr-only">{copied ? 'Link copied to clipboard' : ''}</span>
         </div>
       </div>
     </div>

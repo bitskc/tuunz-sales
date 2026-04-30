@@ -71,7 +71,7 @@ export default function EventCardPage() {
             type="button"
             onClick={() => user ? toggleSave(event.id) : login()}
             className="flex-shrink-0 p-1 -mt-1 -mr-1"
-            title={isSaved(event.id) ? 'Remove from saved' : 'Save event'}
+            aria-label={isSaved(event.id) ? 'Remove from saved' : 'Save event'}
           >
             <Heart className={`w-5 h-5 ${isSaved(event.id) ? 'fill-red-500 text-red-500' : 'text-zinc-300 hover:text-red-400'}`} />
           </button>
@@ -120,7 +120,7 @@ export default function EventCardPage() {
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center justify-center gap-2 bg-white text-zinc-900 border border-zinc-300 py-2 px-3 rounded-md text-sm font-medium hover:bg-zinc-100 transition-colors"
-            title="Event website"
+            aria-label="Event website"
           >
             <ExternalLink className="w-4 h-4" />
           </a>
@@ -140,6 +140,7 @@ export default function EventCardPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <input
               type="text"
+              aria-label="Search events"
               placeholder="Search events..."
               value={filters.search}
               onChange={(e) => setFilter('search', e.target.value)}
@@ -147,6 +148,7 @@ export default function EventCardPage() {
             />
             <input
               type="text"
+              aria-label="City"
               placeholder="City"
               value={filters.city}
               onChange={(e) => setFilter('city', e.target.value)}
@@ -154,12 +156,14 @@ export default function EventCardPage() {
             />
             <input
               type="text"
+              aria-label="ZIP code"
               placeholder="ZIP"
               value={filters.zip}
               onChange={(e) => setFilter('zip', e.target.value)}
               className="w-full px-3 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm"
             />
             <select
+              aria-label="Filter by category"
               value={filters.category}
               onChange={(e) => setFilter('category', e.target.value)}
               className="w-full px-3 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm bg-white"
@@ -170,12 +174,14 @@ export default function EventCardPage() {
             <div className="flex gap-2">
               <input
                 type="date"
+                aria-label="Start date"
                 value={filters.startDate || ''}
                 onChange={(e) => setFilter('startDate', e.target.value)}
                 className="w-full px-3 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm"
               />
               <input
                 type="date"
+                aria-label="End date"
                 value={filters.endDate || ''}
                 onChange={(e) => setFilter('endDate', e.target.value)}
                 className="w-full px-3 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm"

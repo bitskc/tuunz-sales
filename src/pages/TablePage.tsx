@@ -115,7 +115,7 @@ export default function TablePage() {
       <td className="px-5 py-4 text-zinc-600 text-sm whitespace-nowrap">{saleTimeDisplay(sale)}</td>
       <td className="px-5 py-4 text-right">
         <div className="flex items-center justify-end gap-3">
-          <button type="button" onClick={(e) => { e.stopPropagation(); user ? toggleSave(sale.id) : login(); }} title={isSaved(sale.id) ? 'Remove from saved' : 'Save this sale'}>
+          <button type="button" onClick={(e) => { e.stopPropagation(); user ? toggleSave(sale.id) : login(); }} aria-label={isSaved(sale.id) ? 'Remove from saved' : 'Save this sale'}>
             <Heart className={`w-4 h-4 ${isSaved(sale.id) ? 'fill-red-500 text-red-500' : 'text-zinc-300 hover:text-red-400'} transition-colors`} />
           </button>
           <a href={`https://www.google.com/maps/dir/?api=1&destination=${sale.lat},${sale.lng}`} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 text-zinc-600 hover:text-zinc-900 text-sm font-medium">
@@ -164,6 +164,7 @@ export default function TablePage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <input
               type="text"
+              aria-label="Search title, description, address"
               placeholder="Search title, description, address..."
               value={filters.search}
               onChange={(e) => setFilter('search', e.target.value)}
@@ -171,12 +172,14 @@ export default function TablePage() {
             />
             <input
               type="date"
+              aria-label="Start date"
               value={filters.startDate || ''}
               onChange={(e) => setFilter('startDate', e.target.value)}
               className="w-full pl-3 pr-3 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm"
             />
             <input
               type="date"
+              aria-label="End date"
               value={filters.endDate || ''}
               onChange={(e) => setFilter('endDate', e.target.value)}
               className="w-full pl-3 pr-3 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-transparent text-sm"
