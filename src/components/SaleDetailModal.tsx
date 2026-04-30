@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { GarageSale } from '../types';
 import { X, MapPin, Calendar, Clock, Navigation, Heart, Share2, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { saleTimeDisplay, formatDateRange } from '../utils/sales';
@@ -6,6 +6,7 @@ import { useIdentity } from '../identity';
 import { useSavedSales } from '../hooks/useSavedSales';
 import { shareSale } from '../utils/share';
 import { getStatusBadge } from '../utils/liveStatus';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 interface Props {
   sale: GarageSale;
@@ -18,8 +19,11 @@ export default function SaleDetailModal({ sale, onClose }: Props) {
   const [photoIndex, setPhotoIndex] = useState(0);
   const [copied, setCopied] = useState(false);
   const photos = sale.images ?? [];
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const saved = isSaved(sale.id);
+
+  useFocusTrap(dialogRef);
 
   // Escape key closes modal; body scroll lock
   useEffect(() => {
@@ -37,14 +41,20 @@ export default function SaleDetailModal({ sale, onClose }: Props) {
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="bg-white w-full sm:max-w-2xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[95dvh] overflow-hidden">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="sale-detail-title"
+        className="bg-white w-full sm:max-w-2xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[95dvh] overflow-hidden"
+      >
 
         {/* Photo gallery */}
         {photos.length > 0 ? (
           <div className="relative bg-black flex-shrink-0">
             <img
               src={photos[photoIndex]}
-              alt={`${sale.title} photo ${photoIndex + 1}`}
+              alt={`${sale.title} photo ${photoIndex + 1} of ${photos.length}`}
               className="w-full max-h-72 object-contain"
             />
             {photos.length > 1 && (
@@ -70,6 +80,8 @@ export default function SaleDetailModal({ sale, onClose }: Props) {
                     <button
                       key={i}
                       type="button"
+                      aria-label={`Photo ${i + 1} of ${photos.length}`}
+                      aria-current={i === photoIndex ? true : undefined}
                       onClick={() => setPhotoIndex(i)}
                       className={`w-2 h-2 rounded-full transition-colors ${i === photoIndex ? 'bg-white' : 'bg-white/40'}`}
                     />
@@ -79,6 +91,7 @@ export default function SaleDetailModal({ sale, onClose }: Props) {
             )}
             <button
               type="button"
+              aria-label="Close"
               onClick={onClose}
               className="absolute top-3 right-3 bg-black/50 text-white rounded-full p-1.5 hover:bg-black/70"
             >
@@ -89,6 +102,7 @@ export default function SaleDetailModal({ sale, onClose }: Props) {
           <div className="flex items-center justify-end p-4 border-b border-zinc-100 flex-shrink-0">
             <button
               type="button"
+              aria-label="Close"
               onClick={onClose}
               className="p-1.5 rounded-full text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors"
             >
@@ -101,7 +115,7 @@ export default function SaleDetailModal({ sale, onClose }: Props) {
         <div className="overflow-y-auto flex-1 p-6">
           <div className="flex items-start justify-between gap-3 mb-4">
             <div>
-              <h2 className="text-2xl font-bold text-zinc-900 leading-tight">{sale.title}</h2>
+              <h2 id="sale-detail-title" className="text-2xl font-bold text-zinc-900 leading-tight">{sale.title}</h2>
               {(() => {
                 const badge = getStatusBadge(sale.liveStatus);
                 return badge ? (

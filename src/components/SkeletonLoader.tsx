@@ -2,7 +2,8 @@ import React from 'react';
 
 export function SkeletonCard() {
   return (
-    <div className="bg-white rounded-xl border border-zinc-200 overflow-hidden animate-pulse">
+    <div role="status" aria-label="Loading" className="bg-white rounded-xl border border-zinc-200 overflow-hidden animate-pulse">
+      <span className="sr-only">Loading…</span>
       <div className="w-full aspect-video bg-zinc-200" />
       <div className="p-6 space-y-3">
         <div className="h-6 bg-zinc-200 rounded w-3/4" />
@@ -19,7 +20,8 @@ export function SkeletonCard() {
 
 export function SkeletonTable() {
   return (
-    <div className="bg-white rounded-lg border border-zinc-200 overflow-hidden">
+    <div role="status" aria-label="Loading" className="bg-white rounded-lg border border-zinc-200 overflow-hidden">
+      <span className="sr-only">Loading…</span>
       <div className="animate-pulse">
         <div className="h-12 bg-zinc-100 border-b border-zinc-200" />
         {[...Array(5)].map((_, i) => (
@@ -36,7 +38,8 @@ export function SkeletonTable() {
 
 export function SkeletonList() {
   return (
-    <div className="space-y-4">
+    <div role="status" aria-label="Loading" className="space-y-4">
+      <span className="sr-only">Loading…</span>
       {[...Array(3)].map((_, i) => (
         <div key={i} className="bg-white rounded-lg border border-zinc-200 p-4 animate-pulse">
           <div className="flex gap-4">

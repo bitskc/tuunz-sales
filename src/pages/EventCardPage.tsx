@@ -194,8 +194,9 @@ export default function EventCardPage() {
         </div>
 
         {loading ? (
-          <div className="flex justify-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-900" />
+          <div role="status" aria-label="Loading" className="flex justify-center py-12">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-900" aria-hidden="true" />
+            <span className="sr-only">Loading…</span>
           </div>
         ) : fetchError ? (
           <div className="text-center py-12 bg-white rounded-xl border border-red-200">
