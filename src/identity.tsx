@@ -6,7 +6,7 @@ import { analytics } from './utils/analytics';
 
 // ── Shared-cookie helper for *.tuunz.com email hint ──
 const REF_EMAIL_KEY = 'tuunz-ref-email';
-const RETURN_URL_KEY = 'tuunz-return-url';
+export const RETURN_URL_KEY = 'tuunz-return-url';
 
 function getStoredRefEmail(): string {
   // Try localStorage first (reliable, same-origin)
@@ -33,17 +33,6 @@ function storeReturnUrl(url: string) {
   try {
     localStorage.setItem(RETURN_URL_KEY, url);
   } catch (_) {}
-}
-
-function getAndClearReturnUrl(): string | null {
-  try {
-    const url = localStorage.getItem(RETURN_URL_KEY);
-    if (url) {
-      localStorage.removeItem(RETURN_URL_KEY);
-      return url;
-    }
-  } catch (_) {}
-  return null;
 }
 
 interface IdentityContextValue {
@@ -103,17 +92,19 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
     });
 
     // Keep session in sync
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, newSession) => {
       setSession(newSession);
       setUser(newSession?.user ?? null);
       setAuthReady(true);
       if (newSession?.user) {
         setShowModal(false);
-        // Redirect to stored return URL if present
-        const returnUrl = getAndClearReturnUrl();
-        if (returnUrl) {
-          window.location.href = returnUrl;
-        }
+      }
+      if (event === 'SIGNED_IN') {
+        // For password / OTP flows where the user never visits /auth/callback,
+        // clear any stale return URL so a later TOKEN_REFRESHED doesn't redirect.
+        // The /auth/callback page captures the return URL on mount *before* this
+        // fires, so clearing here does not race with the magic-link redirect.
+        try { localStorage.removeItem(RETURN_URL_KEY); } catch (_) {}
       }
     });
 
