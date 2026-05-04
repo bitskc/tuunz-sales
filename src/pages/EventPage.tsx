@@ -122,6 +122,8 @@ export default function EventPage() {
                       <button
                         key={i}
                         type="button"
+                        aria-label={`Photo ${i + 1} of ${photos.length}`}
+                        aria-current={i === photoIndex ? true : undefined}
                         onClick={() => setPhotoIndex(i)}
                         className={`w-2 h-2 rounded-full transition-colors ${i === photoIndex ? 'bg-white' : 'bg-white/40'}`}
                       />

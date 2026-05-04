@@ -65,7 +65,6 @@ export default function MapPage() {
       })
       .catch((err) => {
         if (err.name === 'AbortError') return;
-        console.error('Failed to fetch sales', err);
         setFetchError('Failed to load sales. Please try again.');
         setLoading(false);
       });

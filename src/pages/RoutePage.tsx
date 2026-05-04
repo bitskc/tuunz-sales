@@ -132,17 +132,22 @@ export default function RoutePage() {
 
   useEffect(() => {
     if (!user) return;
-    fetch('/.netlify/functions/sales')
-      .then((r) => r.json())
+    const controller = new AbortController();
+    fetch('/.netlify/functions/sales', { signal: controller.signal })
+      .then((r) => {
+        if (!r.ok) throw new Error(`sales: ${r.status}`);
+        return r.json();
+      })
       .then((data: GarageSale[]) => {
         setAllSales(data);
         setLoading(false);
       })
       .catch((err) => {
-        console.error('Failed to fetch sales', err);
+        if (err.name === 'AbortError') return;
         setFetchError('Failed to load sales. Please try again.');
         setLoading(false);
       });
+    return () => controller.abort();
   }, [user]);
 
   const savedSales = useMemo(

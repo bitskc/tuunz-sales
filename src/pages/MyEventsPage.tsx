@@ -1,21 +1,23 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Event } from '../types';
-import { CalendarDays, MapPin, Calendar, Clock, Pencil, Trash2, Loader2, AlertCircle, ExternalLink, Tag } from 'lucide-react';
+import { CalendarDays, MapPin, Calendar, Clock, Pencil, Trash2, ExternalLink, Tag } from 'lucide-react';
 import { setPageSeo } from '../utils/seo';
 import { useIdentity } from '../identity';
 import EditEventModal from '../components/EditEventModal';
 import { formatEventDateRange, eventTimeDisplay, isEventUpcoming } from '../utils/events';
+import ConfirmDialog from '../components/ConfirmDialog';
+import { useToast } from '../hooks/useToast';
 
 export default function MyEventsPage() {
   const { user, login, getToken } = useIdentity();
+  const toast = useToast();
   const [allEvents, setAllEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState('');
   const [editTarget, setEditTarget] = useState<Event | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Event | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
-  const [deleteError, setDeleteError] = useState('');
 
   useEffect(() => {
     setPageSeo('My Events', 'Manage the events you have posted on Tuunz.', '/events/my-events');
@@ -32,7 +34,6 @@ export default function MyEventsPage() {
         })
         .then((data: Event[]) => { setAllEvents(data); setLoading(false); })
         .catch((err) => {
-          console.error('Failed to fetch events', err);
           setFetchError('Failed to load your events. Please try again.');
           setLoading(false);
         });
@@ -42,7 +43,6 @@ export default function MyEventsPage() {
   const handleDelete = async () => {
     if (!deleteTarget) return;
     setDeleteLoading(true);
-    setDeleteError('');
     try {
       const token = await getToken();
       if (!token) throw new Error('Session expired. Please sign in again.');
@@ -52,9 +52,10 @@ export default function MyEventsPage() {
       });
       if (!res.ok) throw new Error((await res.text()) || 'Failed to delete');
       setAllEvents((prev) => prev.filter((e) => e.id !== deleteTarget.id));
+      toast.success('Event deleted successfully');
       setDeleteTarget(null);
     } catch (err: any) {
-      setDeleteError(err.message || 'Failed to delete event.');
+      toast.error(err.message || 'Failed to delete event.');
     } finally {
       setDeleteLoading(false);
     }
@@ -179,7 +180,7 @@ export default function MyEventsPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => { setDeleteTarget(event); setDeleteError(''); }}
+                      onClick={() => setDeleteTarget(event)}
                       className="flex items-center justify-center gap-2 bg-white text-red-600 border border-red-200 py-2 px-3 rounded-md text-sm font-medium hover:bg-red-50 transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -204,44 +205,17 @@ export default function MyEventsPage() {
         />
       )}
 
-      {deleteTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
-          onClick={(e) => e.target === e.currentTarget && !deleteLoading && setDeleteTarget(null)}
-        >
-          <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full">
-            <h2 className="text-lg font-bold text-zinc-900 mb-2">Delete event?</h2>
-            <p className="text-zinc-600 text-sm mb-4">
-              Are you sure you want to delete <span className="font-semibold">"{deleteTarget.title}"</span>? This cannot be undone.
-            </p>
-            {deleteError && (
-              <div className="flex items-start gap-2 bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-md text-sm mb-4">
-                <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                {deleteError}
-              </div>
-            )}
-            <div className="flex gap-3">
-              <button
-                type="button"
-                disabled={deleteLoading}
-                onClick={() => setDeleteTarget(null)}
-                className="flex-1 py-2 px-4 border border-zinc-300 rounded-md text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={deleteLoading}
-                onClick={handleDelete}
-                className="flex-1 flex items-center justify-center gap-2 py-2 px-4 bg-red-600 text-white rounded-md text-sm font-medium hover:bg-red-700 disabled:opacity-50 transition-colors"
-              >
-                {deleteLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                {deleteLoading ? 'Deleting...' : 'Delete'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        isOpen={!!deleteTarget}
+        title="Delete event?"
+        message={`Are you sure you want to delete "${deleteTarget?.title}"? This cannot be undone.`}
+        confirmText={deleteLoading ? 'Deleting...' : 'Delete'}
+        onConfirm={handleDelete}
+        onCancel={() => { if (!deleteLoading) setDeleteTarget(null); }}
+        variant="danger"
+        confirmDisabled={deleteLoading}
+        cancelDisabled={deleteLoading}
+      />
     </div>
   );
 }

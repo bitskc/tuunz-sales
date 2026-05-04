@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle, XCircle, Clock, Loader2, AlertCircle, ShieldAlert, MapPin, Calendar, Tag, DollarSign, Globe, Eye, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useIdentity } from '../identity';
 import { GarageSale, Event } from '../types';
 import { formatDateRange, saleTimeDisplay } from '../utils/sales';
 import SaleDetailModal from '../components/SaleDetailModal';
+import { useFocusTrap } from '../hooks/useFocusTrap';
+import { useToast } from '../hooks/useToast';
 
 type Filter = 'pending' | 'approved' | 'rejected' | 'all';
 
@@ -30,10 +32,12 @@ interface RejectModalProps {
 
 function RejectModal({ title, onConfirm, onCancel, loading }: RejectModalProps) {
   const [notes, setNotes] = useState('');
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" role="dialog" aria-modal="true">
-      <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
-        <h2 className="text-lg font-bold text-zinc-900 mb-1">Reject listing?</h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" role="dialog" aria-modal="true" aria-labelledby="reject-modal-title">
+      <div ref={dialogRef} className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
+        <h2 id="reject-modal-title" className="text-lg font-bold text-zinc-900 mb-1">Reject listing?</h2>
         <p className="text-sm text-zinc-500 mb-4">"{title}"</p>
         <label className="block text-sm font-medium text-zinc-700 mb-1">
           Reason <span className="text-zinc-400 font-normal">(optional — shown to the submitter)</span>
@@ -146,6 +150,8 @@ function SaleCard({ sale, onApprove, onReject, onView, actionLoading }: SaleCard
 
 function EventDetailModal({ event, onClose }: { event: Event; onClose: () => void }) {
   const [photoIndex, setPhotoIndex] = useState(0);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef);
   const photos = event.images ?? [];
   const dateRange = event.startDate === event.endDate || !event.endDate
     ? event.startDate
@@ -160,7 +166,7 @@ function EventDetailModal({ event, onClose }: { event: Event; onClose: () => voi
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="bg-white w-full sm:max-w-2xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[95dvh] overflow-hidden">
+      <div ref={dialogRef} className="bg-white w-full sm:max-w-2xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[95dvh] overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="event-detail-title">
         {photos.length > 0 ? (
           <div className="relative bg-black flex-shrink-0">
             <img src={photos[photoIndex]} alt={`${event.title} photo ${photoIndex + 1}`} className="w-full max-h-72 object-contain" />
@@ -178,7 +184,7 @@ function EventDetailModal({ event, onClose }: { event: Event; onClose: () => voi
           </div>
         )}
         <div className="overflow-y-auto flex-1 p-6 space-y-4">
-          <h2 className="text-2xl font-bold text-zinc-900">{event.title}</h2>
+          <h2 id="event-detail-title" className="text-2xl font-bold text-zinc-900">{event.title}</h2>
           {event.category && <span className="inline-block bg-zinc-100 text-zinc-600 text-xs font-medium px-2.5 py-1 rounded-full">{event.category}</span>}
           <p className="text-zinc-600 leading-relaxed">{event.description}</p>
           <div className="space-y-2 text-sm text-zinc-700">
@@ -283,6 +289,7 @@ function EventCard({ event, onApprove, onReject, onView, actionLoading }: EventC
 export default function AdminPage() {
   const { user, authReady, getToken, login } = useIdentity();
   const navigate = useNavigate();
+  const toast = useToast();
 
   const [tab, setTab] = useState<'sales' | 'events'>('sales');
   const [filter, setFilter] = useState<Filter>('pending');
@@ -344,7 +351,7 @@ export default function AdminPage() {
       if (type === 'sale') setSales((prev) => prev.map((s) => s.id === id ? { ...s, approved: 'y', approvalNotes: undefined } : s));
       else setEvents((prev) => prev.map((e) => e.id === id ? { ...e, approved: 'y', approvalNotes: undefined } : e));
     } catch (err: any) {
-      alert(err.message || 'Failed to approve.');
+      toast.error(err.message || 'Failed to approve.');
     } finally {
       setActionLoading(null);
     }
@@ -367,7 +374,7 @@ export default function AdminPage() {
       else setEvents((prev) => prev.map((e) => e.id === rejectTarget.id ? { ...e, approved: 'n', approvalNotes: notes } : e));
       setRejectTarget(null);
     } catch (err: any) {
-      alert(err.message || 'Failed to reject.');
+      toast.error(err.message || 'Failed to reject.');
     } finally {
       setRejectLoading(false);
     }

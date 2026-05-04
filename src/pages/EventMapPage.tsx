@@ -40,7 +40,6 @@ export default function EventMapPage() {
       .then((data) => { setEvents(data); setLoading(false); })
       .catch((err) => {
         if (err.name === 'AbortError') return;
-        console.error('Failed to fetch events', err);
         setFetchError('Failed to load events. Please try again.');
         setLoading(false);
       });

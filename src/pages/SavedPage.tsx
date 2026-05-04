@@ -22,17 +22,22 @@ export default function SavedPage() {
   }, []);
 
   useEffect(() => {
-    fetch('/.netlify/functions/sales')
-      .then((res) => res.json())
+    const controller = new AbortController();
+    fetch('/.netlify/functions/sales', { signal: controller.signal })
+      .then((res) => {
+        if (!res.ok) throw new Error(`sales: ${res.status}`);
+        return res.json();
+      })
       .then((data) => {
         setSales(data);
         setLoading(false);
       })
       .catch((err) => {
-        console.error('Failed to fetch sales', err);
+        if (err.name === 'AbortError') return;
         setFetchError('Failed to load sales. Please try again.');
         setLoading(false);
       });
+    return () => controller.abort();
   }, []);
 
   const savedSales = useMemo(

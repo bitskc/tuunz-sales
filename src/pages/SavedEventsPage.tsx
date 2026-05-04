@@ -19,7 +19,8 @@ export default function SavedEventsPage() {
   }, []);
 
   useEffect(() => {
-    fetch('/.netlify/functions/events')
+    const controller = new AbortController();
+    fetch('/.netlify/functions/events', { signal: controller.signal })
       .then((res) => {
         if (!res.ok) throw new Error(`events: ${res.status} ${res.statusText}`);
         return res.json();
@@ -29,10 +30,11 @@ export default function SavedEventsPage() {
         setLoading(false);
       })
       .catch((err) => {
-        console.error('Failed to fetch events', err);
+        if (err.name === 'AbortError') return;
         setFetchError('Failed to load events. Please try again.');
         setLoading(false);
       });
+    return () => controller.abort();
   }, []);
 
   const savedEvents = useMemo(

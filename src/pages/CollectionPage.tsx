@@ -48,13 +48,21 @@ export default function CollectionPage() {
   }, [ids]);
 
   useEffect(() => {
-    fetch('/.netlify/functions/sales')
-      .then((res) => res.json())
+    const controller = new AbortController();
+    fetch('/.netlify/functions/sales', { signal: controller.signal })
+      .then((res) => {
+        if (!res.ok) throw new Error(`sales: ${res.status}`);
+        return res.json();
+      })
       .then((data: GarageSale[]) => {
         setAllSales(data);
         setLoading(false);
       })
-      .catch(() => setLoading(false));
+      .catch((err) => {
+        if (err.name === 'AbortError') return;
+        setLoading(false);
+      });
+    return () => controller.abort();
   }, []);
 
   const collectionSales = useMemo(
