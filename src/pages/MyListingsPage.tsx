@@ -27,10 +27,12 @@ export default function MyListingsPage() {
 
   useEffect(() => {
     if (!user) return;
+    const controller = new AbortController();
     getToken().then((token) => {
       if (!token) { setFetchError('Session expired. Please sign in again.'); setLoading(false); return; }
       fetch('/.netlify/functions/sales?mine=true', {
         headers: { Authorization: `Bearer ${token}` },
+        signal: controller.signal,
       })
         .then((res) => {
           if (!res.ok) throw new Error(`/.netlify/functions/sales?mine=true: ${res.status} ${res.statusText}`);
@@ -41,11 +43,12 @@ export default function MyListingsPage() {
           setLoading(false);
         })
         .catch((err) => {
-          console.error('Failed to fetch sales', err);
+          if (err.name === 'AbortError') return;
           setFetchError('Failed to load your listings. Please try again.');
           setLoading(false);
         });
     });
+    return () => controller.abort();
   }, [user]);
 
   const handleDelete = async () => {

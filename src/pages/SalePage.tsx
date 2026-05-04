@@ -102,8 +102,9 @@ export default function SalePage() {
               />
               {photos.length > 1 && (
                 <>
-                  <button
+                   <button
                     type="button"
+                    aria-label="Previous photo"
                     onClick={() => setPhotoIndex((i) => (i - 1 + photos.length) % photos.length)}
                     className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 text-white rounded-full p-1.5 hover:bg-black/70"
                   >
@@ -111,6 +112,7 @@ export default function SalePage() {
                   </button>
                   <button
                     type="button"
+                    aria-label="Next photo"
                     onClick={() => setPhotoIndex((i) => (i + 1) % photos.length)}
                     className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 text-white rounded-full p-1.5 hover:bg-black/70"
                   >
