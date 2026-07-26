@@ -1,36 +1,45 @@
 # Tuunz — Garage Sales & Events
 
-Find and post local garage sales and community events.
+<img src="screenshot.png" alt="Tuunz — garage sale listings with map view" width="600">
 
-- **sales.tuunz.com** — Garage sale listings with map, card, and list views
-- **events.tuunz.com** — Local event listings with categories, photos, and sharing
+Find and post local garage sales and community events. Uses Google Sheets as a CMS because that's where the people who run garage sales already work.
 
-## Run Locally
+**Live at [sales.tuunz.com](https://sales.tuunz.com)** · Also at [events.tuunz.com](https://events.tuunz.com)
 
-**Prerequisites:** Node.js (see `.nvmrc` for version)
+## Why this exists
 
-1. Install dependencies: `npm install`
-2. Copy `.env.example` to `.env.local` and fill in:
-   - `VITE_SUPABASE_URL` — Supabase project URL
-   - `VITE_SUPABASE_ANON_KEY` — Supabase anon/public key
-   - `SUPABASE_SERVICE_ROLE_KEY` — Supabase service role key (backend only)
-   - `GOOGLE_SERVICE_ACCOUNT_EMAIL` — Google Sheets service account
-   - `GOOGLE_PRIVATE_KEY` — Google Sheets private key
-   - `GOOGLE_SPREADSHEET_ID` — Google Sheets spreadsheet ID
-3. Run with Netlify Dev: `npm run dev`
+Garage sale listings live on Facebook Marketplace, Craigslist, and yard signs. None of those give you a map. None let you search by neighborhood. And the people posting them — mostly older folks clearing out attics — aren't going to learn a new app.
 
-## Architecture
+So Tuunz meets them where they are: Google Sheets. Organizers post sales to a shared spreadsheet. The app reads it, geocodes the addresses, and plots them on a map. No new tool to learn, no app to install, no data entry into "the system." The spreadsheet *is* the system.
 
-- **Frontend:** React + Tailwind CSS + Vite
-- **Auth:** Supabase Auth (magic link)
-- **Data:** Google Sheets (via `google-spreadsheet` library)
-- **User data:** Supabase Postgres (saved sales, saved addresses)
-- **Hosting:** Netlify (static site + serverless functions)
-- **Images:** Supabase Storage
-- **Email:** Resend (admin notifications, confirmation emails)
+## What it does
 
-## Notes
+- **Map view** — garage sales plotted by location, tap for details
+- **Card view** — photo, title, date, address for each listing
+- **List view** — sortable, searchable, filterable
+- **Event listings** — separate site for community events with categories and sharing
+- **Save listings** — bookmark sales you want to visit (requires auth)
+- **Magic link auth** — Supabase Auth, no passwords
+- **Email notifications** — Resend integration for admin alerts and confirmations
 
-- Posting requires Supabase authentication.
-- If Google Sheets vars are not configured, the app returns empty results (set `ALLOW_MOCK_DATA=1` for dev mock data).
-- Legacy Express dev server: `npm run dev:server`
+## How it's built
+
+- **React + Tailwind CSS + Vite** — frontend
+- **Google Sheets** — the CMS, via `google-spreadsheet` library
+- **Supabase** — auth (magic link), Postgres for user data (saved sales, saved addresses), Storage for images
+- **Netlify** — static site + serverless functions
+- **Resend** — admin notifications, confirmation emails
+
+The Google Sheets integration is the whole point — it's a CMS that non-technical people already know how to use. The app reads the sheet, geocodes addresses, and serves the data. If Sheets vars aren't configured, it falls back to mock data for development (`ALLOW_MOCK_DATA=1`).
+
+## Run it locally
+
+```bash
+npm install
+cp .env.example .env.local   # Supabase + Google Sheets + Resend keys
+npm run dev                   # Netlify Dev server
+```
+
+## License
+
+Proprietary. All rights reserved.
