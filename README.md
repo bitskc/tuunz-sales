@@ -1,10 +1,27 @@
 # Tuunz — Garage Sales & Events
 
-<img src="screenshot.png" alt="Tuunz — garage sale listings with map view" width="600">
-
 Find and post local garage sales and community events. Uses Google Sheets as a CMS because that's where the people who run garage sales already work.
 
 **Live at [sales.tuunz.com](https://sales.tuunz.com)** · Also at [events.tuunz.com](https://events.tuunz.com)
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="33%" align="center"><b>Map view</b></td>
+    <td width="33%" align="center"><b>Card view</b></td>
+    <td width="33%" align="center"><b>List view</b></td>
+  </tr>
+  <tr>
+    <td><img src="screenshot-map.png" alt="Tuunz map view — garage sales plotted on a map" width="280"></td>
+    <td><img src="screenshot-cards.png" alt="Tuunz card view — photo cards for each sale" width="280"></td>
+    <td><img src="screenshot-list.png" alt="Tuunz list view — sortable list of sales" width="280"></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="screenshot-mobile.png" alt="Tuunz on mobile" width="200">
+</p>
 
 ## Why this exists
 
