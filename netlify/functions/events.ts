@@ -471,7 +471,7 @@ async function sendAdminNotification(submitterEmail: string, event: Event, clien
       body: JSON.stringify({
         from: 'Tuunz <noreply@email.tuunz.com>',
         to: adminEmails,
-        subject: `New event pending approval: ${event.title}`,
+        subject: `New event pending approval: ${event.title.replace(/[\r\n]/g, ' ')}`,
         html: `
           <p><strong>New event submitted and awaiting approval.</strong></p>
           <table cellpadding="6" style="border-collapse:collapse">

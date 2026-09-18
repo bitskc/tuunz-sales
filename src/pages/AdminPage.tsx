@@ -74,6 +74,7 @@ function RejectModal({ title, onConfirm, onCancel, loading }: RejectModalProps) 
 }
 
 interface SaleCardProps {
+  key?: string;
   sale: GarageSale;
   onApprove: (id: string) => void;
   onReject: (id: string, title: string) => void;
@@ -199,8 +200,8 @@ function EventDetailModal({ event, onClose }: { event: Event; onClose: () => voi
     </div>
   );
 }
-
 interface EventCardProps {
+  key?: string;
   event: Event;
   onApprove: (id: string) => void;
   onReject: (id: string, title: string) => void;

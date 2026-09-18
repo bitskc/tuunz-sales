@@ -26,7 +26,7 @@ export function useFocusTrap(
     const container = containerRef.current;
     const previouslyFocused = document.activeElement as HTMLElement | null;
 
-    const getFocusable = () =>
+    const getFocusable = (): HTMLElement[] =>
       Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTORS));
 
     // Focus the first focusable element in the dialog

@@ -7,6 +7,7 @@
  * Static assets and Netlify internals are always passed through unchanged.
  */
 
+// @ts-ignore — Netlify Edge runtime module (URL import, not npm)
 import type { Config, Context } from 'https://edge.netlify.com';
 
 const SALES_HOST  = 'sales.tuunz.com';
