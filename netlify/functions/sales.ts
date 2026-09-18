@@ -341,6 +341,7 @@ function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+
 // --- IP / rate-limit helpers ---
 
 function getClientIp(event: HandlerEvent): string {
@@ -430,7 +431,7 @@ async function sendAdminNotification(submitterEmail: string, sale: GarageSale, c
       body: JSON.stringify({
         from: 'Tuunz <noreply@email.tuunz.com>',
         to: adminEmails,
-        subject: `New listing pending approval: ${sale.title}`,
+        subject: `New listing pending approval: ${sale.title.replace(/[\r\n]/g, ' ')}`,
         html: `
           <p><strong>New garage sale listing submitted and awaiting approval.</strong></p>
           <table cellpadding="6" style="border-collapse:collapse">

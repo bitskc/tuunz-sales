@@ -62,6 +62,7 @@ function FitBounds({ stops }: { stops: GarageSale[] }) {
 }
 
 interface SortableStopProps {
+  key?: string;
   stop: GarageSale;
   index: number;
   onRemove: () => void;

@@ -118,7 +118,7 @@ export default function EditListingModal({ sale, onClose, onSave }: Props) {
   };
 
   const handleAddFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
+    const files: File[] = Array.from(e.target.files ?? []);
     setNewFiles((prev) => {
       const remaining = 4 - existingImages.length - prev.length;
       if (remaining <= 0) return prev;

@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tuunz — Design System Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700;9..144,900&family=Atkinson+Hyperlegible:wght@400;700&family=Caveat:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --background: #F8F1E3;
+  --surface: #FFFFFF;
+  --surface-raised: #FFFCF5;
+  --text: #2A2520;
+  --text-muted: #7A6F62;
+  --text-soft: #A89B8C;
+  --accent: #C2410C;
+  --accent-strong: #9A3412;
+  --accent-soft: #FED7AA;
+  --green-open: #15803D;
+  --green-open-soft: #D1FAE5;
+  --yellow-busy: #CA8A04;
+  --yellow-busy-soft: #FEF3C7;
+  --gray-closed: #8B8275;
+  --gray-closed-soft: #E7DCC8;
+  --line: #E7DCC8;
+  --shadow: 0 1px 3px rgba(42,37,32,0.08), 0 1px 2px rgba(42,37,32,0.04);
+  --shadow-lg: 0 4px 12px rgba(42,37,32,0.10), 0 2px 4px rgba(42,37,32,0.06);
+}
+
+[data-theme="dark"] {
+  --background: #1F1B16;
+  --surface: #2A2520;
+  --surface-raised: #332D27;
+  --text: #F5EFE3;
+  --text-muted: #A89B8C;
+  --text-soft: #7A6F62;
+  --accent: #F97316;
+  --accent-strong: #FB923C;
+  --accent-soft: #431407;
+  --green-open: #4ADE80;
+  --green-open-soft: #14532D;
+  --yellow-busy: #FBBF24;
+  --yellow-busy-soft: #422006;
+  --gray-closed: #78716C;
+  --gray-closed-soft: #292524;
+  --line: #44403C;
+  --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2);
+  --shadow-lg: 0 4px 12px rgba(0,0,0,0.4), 0 2px 4px rgba(0,0,0,0.3);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Atkinson Hyperlegible', sans-serif;
+  background: var(--background);
+  color: var(--text);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* === HEADER === */
+.preview-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: var(--shadow);
+}
+
+.logo-mark {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo-svg {
+  width: 48px;
+  height: 48px;
+}
+
+.logo-text {
+  font-family: 'Fraunces', serif;
+  font-weight: 900;
+  font-size: 28px;
+  font-variation-settings: 'opsz' 144;
+  letter-spacing: -0.5px;
+  color: var(--text);
+}
+
+.theme-toggle {
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-family: 'Atkinson Hyperlegible', sans-serif;
+  font-size: 14px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 200ms ease;
+}
+
+.theme-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* === SECTIONS === */
+.section {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+.section-label {
+  font-family: 'Caveat', cursive;
+  font-size: 24px;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.section-title {
+  font-family: 'Fraunces', serif;
+  font-weight: 700;
+  font-size: 36px;
+  font-variation-settings: 'opsz' 144;
+  line-height: 1.2;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+
+.section-subtitle {
+  font-size: 16px;
+  color: var(--text-muted);
+  margin-bottom: 32px;
+}
+
+/* === FONT SPECIMENS === */
+.font-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 24px;
+  margin-bottom: 48px;
+}
+
+@media (max-width: 768px) {
+  .font-grid { grid-template-columns: 1fr; }
+}
+
+.font-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 32px;
+  box-shadow: var(--shadow);
+}
+
+.font-role {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-soft);
+  margin-bottom: 8px;
+}
+
+.font-name {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-bottom: 24px;
+}
+
+.font-display {
+  font-family: 'Fraunces', serif;
+  font-weight: 700;
+  font-size: 42px;
+  font-variation-settings: 'opsz' 144;
+  line-height: 1.1;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+
+.font-body {
+  font-family: 'Atkinson Hyperlegible', sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+
+.font-accent {
+  font-family: 'Caveat', cursive;
+  font-weight: 700;
+  font-size: 28px;
+  color: var(--green-open);
+}
+
+/* === COLOR PALETTE === */
+.palette-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 16px;
+  margin-bottom: 48px;
+}
+
+.swatch {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.swatch-color {
+  height: 80px;
+}
+
+.swatch-info {
+  background: var(--surface);
+  padding: 12px 16px;
+}
+
+.swatch-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.swatch-hex {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: 'Atkinson Hyperlegible', monospace;
+}
+
+/* === COMPONENT SHOWCASE === */
+.components-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-bottom: 48px;
+}
+
+@media (max-width: 768px) {
+  .components-grid { grid-template-columns: 1fr; }
+}
+
+.component-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 32px;
+  box-shadow: var(--shadow);
+}
+
+.component-label {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-soft);
+  margin-bottom: 16px;
+}
+
+/* Buttons */
+.btn {
+  font-family: 'Atkinson Hyperlegible', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  cursor: pointer;
+  transition: all 200ms ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #FFFFFF;
+}
+
+.btn-primary:hover {
+  background: var(--accent-strong);
+}
+
+.btn-secondary {
+  background: var(--surface-raised);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+.btn-secondary:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-muted);
+  border: none;
+  padding: 8px 12px;
+}
+
+.btn-ghost:hover {
+  color: var(--accent);
+}
+
+/* Status badges */
+.status-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.status-open {
+  background: var(--green-open-soft);
+  color: var(--green-open);
+}
+
+.status-busy {
+  background: var(--yellow-busy-soft);
+  color: var(--yellow-busy);
+}
+
+.status-closed {
+  background: var(--gray-closed-soft);
+  color: var(--gray-closed);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.status-open .status-dot { background: var(--green-open); }
+.status-busy .status-dot { background: var(--yellow-busy); }
+.status-closed .status-dot { background: var(--gray-closed); }
+
+/* Handwritten status */
+.handwritten-status {
+  font-family: 'Caveat', cursive;
+  font-weight: 700;
+  font-size: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.handwritten-open { color: var(--green-open); }
+.handwritten-busy { color: var(--yellow-busy); }
+
+/* Form inputs */
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.input-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.input {
+  font-family: 'Atkinson Hyperlegible', sans-serif;
+  font-size: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--text);
+  transition: border-color 200ms ease;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.input::placeholder {
+  color: var(--text-soft);
+}
+
+/* === MOCKUP: MAP VIEW === */
+.mockup-section {
+  margin-bottom: 64px;
+}
+
+.mockup-label {
+  font-family: 'Caveat', cursive;
+  font-size: 24px;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.mockup-title {
+  font-family: 'Fraunces', serif;
+  font-weight: 700;
+  font-size: 28px;
+  font-variation-settings: 'opsz' 144;
+  margin-bottom: 24px;
+}
+
+.mockup-frame {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+}
+
+/* Map view mockup */
+.map-mockup {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  height: 600px;
+}
+
+.map-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.map-nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.map-nav .logo-text {
+  font-size: 22px;
+}
+
+.view-toggle {
+  display: flex;
+  background: var(--background);
+  border-radius: 8px;
+  padding: 2px;
+}
+
+.view-toggle button {
+  font-family: 'Atkinson Hyperlegible', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 6px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.view-toggle button.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.map-filters {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  padding: 12px 20px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.map-filter-input {
+  font-family: 'Atkinson Hyperlegible', sans-serif;
+  font-size: 13px;
+  background: var(--background);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: var(--text);
+}
+
+.map-filter-input::placeholder { color: var(--text-soft); }
+
+.today-strip {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-left: auto;
+}
+
+.today-count {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.today-count .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.map-canvas {
+  background: #EFE3CA;
+  position: relative;
+  overflow: hidden;
+  /* Stylized map background */
+  background-image:
+    linear-gradient(rgba(215,185,142,0.3) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(215,185,142,0.3) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+[data-theme="dark"] .map-canvas {
+  background: #2D2519;
+  background-image:
+    linear-gradient(rgba(87,64,32,0.3) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(87,64,32,0.3) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Map pins */
+.map-pin {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.pin-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 3px solid var(--surface);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  z-index: 2;
+}
+
+.pin-dot.open { background: var(--green-open); }
+.pin-dot.busy { background: var(--yellow-busy); }
+.pin-dot.closed { background: var(--gray-closed); opacity: 0.6; }
+
+.pin-pulse {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  animation: pulse 2s ease-out infinite;
+}
+
+.pin-pulse.open { background: var(--green-open); }
+.pin-pulse.busy { background: var(--yellow-busy); }
+
+@keyframes pulse {
+  0% { transform: scale(1); opacity: 0.5; }
+  100% { transform: scale(2.5); opacity: 0; }
+}
+
+/* Pinned flyer card on map */
+.pinned-card {
+  position: absolute;
+  bottom: 24px;
+  left: 24px;
+  width: 320px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  transform: rotate(-1deg);
+}
+
+.pinned-card-img {
+  height: 140px;
+  background: linear-gradient(135deg, #D4A574, #B8860B);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pinned-card-img::after {
+  content: '📦';
+  font-size: 48px;
+  opacity: 0.5;
+}
+
+.pinned-card-body {
+  padding: 16px;
+}
+
+.pinned-card-status {
+  font-family: 'Caveat', cursive;
+  font-weight: 700;
+  font-size: 20px;
+  color: var(--green-open);
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pinned-card-status .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green-open);
+}
+
+.pinned-card-title {
+  font-family: 'Fraunces', serif;
+  font-weight: 600;
+  font-size: 18px;
+  font-variation-settings: 'opsz' 36;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.pinned-card-meta {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+.pinned-card-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.pinned-card-actions .btn {
+  font-size: 12px;
+  padding: 6px 14px;
+}
+
+/* Map controls */
+.map-controls {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.map-control-btn {
+  width: 40px;
+  height: 40px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* === MOCKUP: CARD VIEW === */
+.card-mockup {
+  padding: 24px;
+  background: var(--background);
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+@media (max-width: 768px) {
+  .card-grid { grid-template-columns: 1fr; }
+}
+
+.listing-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  transition: box-shadow 200ms ease;
+}
+
+.listing-card:hover {
+  box-shadow: var(--shadow-lg);
+}
+
+.listing-card-img {
+  height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+}
+
+.listing-card-img.bg1 { background: linear-gradient(135deg, #D4A574, #B8860B); }
+.listing-card-img.bg2 { background: linear-gradient(135deg, #87A96B, #556B2F); }
+.listing-card-img.bg3 { background: linear-gradient(135deg, #CD853F, #8B4513); }
+
+.listing-card-body {
+  padding: 16px;
+}
+
+.listing-card-status {
+  font-family: 'Caveat', cursive;
+  font-weight: 700;
+  font-size: 18px;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.listing-card-status .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.listing-card-title {
+  font-family: 'Fraunces', serif;
+  font-weight: 600;
+  font-size: 18px;
+  font-variation-settings: 'opsz' 36;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.listing-card-address {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.listing-card-date {
+  font-size: 13px;
+  color: var(--text);
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.listing-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.listing-card-zip {
+  font-size: 12px;
+  color: var(--text-soft);
+  background: var(--background);
+  padding: 3px 10px;
+  border-radius: 6px;
+}
+
+.heart-btn {
+  background: transparent;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  color: var(--text-soft);
+  transition: color 200ms ease;
+}
+
+.heart-btn:hover { color: var(--accent); }
+.heart-btn.saved { color: var(--accent); }
+
+/* === MOCKUP: LIST VIEW === */
+.list-mockup {
+  padding: 24px;
+  background: var(--background);
+}
+
+.list-row {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-shadow: var(--shadow);
+}
+
+.list-row-status {
+  flex-shrink: 0;
+  width: 50px;
+  text-align: center;
+}
+
+.list-row-content {
+  flex: 1;
+}
+
+.list-row-title {
+  font-family: 'Fraunces', serif;
+  font-weight: 600;
+  font-size: 16px;
+  font-variation-settings: 'opsz' 36;
+  color: var(--text);
+}
+
+.list-row-meta {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.list-row-date {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  text-align: right;
+}
+
+/* === SPACING DEMO === */
+.spacing-demo {
+  display: flex;
+  gap: 4px;
+  align-items: flex-end;
+  margin-bottom: 16px;
+}
+
+.spacing-block {
+  background: var(--accent-soft);
+  border-radius: 4px;
+}
+
+.spacing-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
+  margin-top: 4px;
+}
+
+/* === FOOTER === */
+.preview-footer {
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  padding: 32px 24px;
+  text-align: center;
+}
+
+.preview-footer p {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.preview-footer .accent {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* === RESPONSIVE === */
+@media (max-width: 768px) {
+  .section { padding: 32px 16px; }
+  .section-title { font-size: 28px; }
+  .map-mockup { height: 500px; }
+  .pinned-card { width: calc(100% - 48px); }
+  .map-filters { flex-direction: column; align-items: stretch; }
+  .today-strip { margin-left: 0; flex-wrap: wrap; }
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="preview-header">
+  <div class="logo-mark">
+    <svg class="logo-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+      <path d="M6 16 C20 12, 44 12, 58 16" stroke="currentColor" stroke-width="4.5" fill="none" stroke-linecap="round" style="color: var(--text)"/>
+      <path d="M6 16 C5 30, 5 38, 7 50" stroke="currentColor" stroke-width="4.5" fill="none" stroke-linecap="round" style="color: var(--text)"/>
+      <path d="M58 16 C59 30, 59 38, 57 50" stroke="currentColor" stroke-width="4.5" fill="none" stroke-linecap="round" style="color: var(--text)"/>
+      <path d="M7 50 C21 47, 43 45, 57 50" stroke="currentColor" stroke-width="4.5" fill="none" stroke-linecap="round" style="color: var(--text)"/>
+      <text x="14" y="42" font-family="Arial Black, Impact, sans-serif" font-size="30" font-weight="900" fill="currentColor" style="color: var(--text)">T!</text>
+    </svg>
+    <span class="logo-text">TUUNZ!</span>
+  </div>
+  <button class="theme-toggle" onclick="toggleTheme()">Toggle theme</button>
+</div>
+
+<!-- Font Specimens -->
+<div class="section">
+  <div class="section-label">typography</div>
+  <h2 class="section-title">Three fonts, one voice</h2>
+  <p class="section-subtitle">Each font has a job. Together they sound like a neighborhood, not a tech company.</p>
+
+  <div class="font-grid">
+    <div class="font-card">
+      <div class="font-role">Display / Hero</div>
+      <div class="font-name">Fraunces — warm serif with optical sizing</div>
+      <div class="font-display">Garage Sales Near You</div>
+      <p style="font-size: 13px; color: var(--text-muted);">Headlines feel hand-set, not corporate. Pairs with the hand-drawn logo without competing.</p>
+    </div>
+
+    <div class="font-card">
+      <div class="font-role">Body / UI</div>
+      <div class="font-name">Atkinson Hyperlegible — designed for low-vision readers</div>
+      <p class="font-body">312 Oak Street, Kansas City, MO 64111. Saturday 8am–2pm. Furniture, kids' toys, tools, and boxes of books. Cash and Venmo accepted.</p>
+      <p style="font-size: 13px; color: var(--text-muted);">Friendly, readable, not sterile. Critical for older users scanning listings on a phone.</p>
+    </div>
+
+    <div class="font-card">
+      <div class="font-role">Accent (sparingly)</div>
+      <div class="font-name">Caveat — handwritten, labels only</div>
+      <div class="font-accent">open now</div>
+      <p style="font-size: 13px; color: var(--text-muted); margin-top: 12px;">Used only for 1-2 word status labels and map notes. Never for body text. Feels like someone wrote it on a sign.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Color Palette -->
+<div class="section">
+  <div class="section-label">color</div>
+  <h2 class="section-title">Warm paper, terracotta, forest green</h2>
+  <p class="section-subtitle">No tech-blue. No zinc gray. Every color feels like a physical material.</p>
+
+  <div class="palette-grid">
+    <div class="swatch">
+      <div class="swatch-color" style="background: #F8F1E3;"></div>
+      <div class="swatch-info"><div class="swatch-name">Background</div><div class="swatch-hex">#F8F1E3</div></div>
+    </div>
+    <div class="swatch">
+      <div class="swatch-color" style="background: #FFFFFF;"></div>
+      <div class="swatch-info"><div class="swatch-name">Surface</div><div class="swatch-hex">#FFFFFF</div></div>
+    </div>
+    <div class="swatch">
+      <div class="swatch-color" style="background: #FFFCF5;"></div>
+      <div class="swatch-info"><div class="swatch-name">Raised</div><div class="swatch-hex">#FFFCF5</div></div>
+    </div>
+    <div class="swatch">
+      <div class="swatch-color" style="background: #2A2520;"></div>
+      <div class="swatch-info"><div class="swatch-name">Text</div><div class="swatch-hex">#2A2520</div></div>
+    </div>
+    <div class="swatch">
+      <div class="swatch-color" style="background: #7A6F62;"></div>
+      <div class="swatch-info"><div class="swatch-name">Text Muted</div><div class="swatch-hex">#7A6F62</div></div>
+    </div>
+    <div class="swatch">
+      <div class="swatch-color" style="background: #C2410C;"></div>
+      <div class="swatch-info"><div class="swatch-name">Accent</div><div class="swatch-hex">#C2410C</div></div>
+    </div>
+    <div class="swatch">
+      <div class="swatch-color" style="background: #FED7AA;"></div>
+      <div class="swatch-info"><div class="swatch-name">Accent Soft</div><div class="swatch-hex">#FED7AA</div></div>
+    </div>
+    <div class="swatch">
+      <div class="swatch-color" style="background: #15803D;"></div>
+      <div class="swatch-info"><div class="swatch-name">Open</div><div class="swatch-hex">#15803D</div></div>
+    </div>
+    <div class="swatch">
+      <div class="swatch-color" style="background: #CA8A04;"></div>
+      <div class="swatch-info"><div class="swatch-name">Busy</div><div class="swatch-hex">#CA8A04</div></div>
+    </div>
+    <div class="swatch">
+      <div class="swatch-color" style="background: #8B8275;"></div>
+      <div class="swatch-info"><div class="swatch-name">Closed</div><div class="swatch-hex">#8B8275</div></div>
+    </div>
+    <div class="swatch">
+      <div class="swatch-color" style="background: #E7DCC8;"></div>
+      <div class="swatch-info"><div class="swatch-name">Line</div><div class="swatch-hex">#E7DCC8</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Components -->
+<div class="section">
+  <div class="section-label">components</div>
+  <h2 class="section-title">Buttons, badges, and inputs</h2>
+  <p class="section-subtitle">The building blocks, dogfooding the design system.</p>
+
+  <div class="components-grid">
+    <div class="component-card">
+      <div class="component-label">Buttons</div>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px;">
+        <button class="btn btn-primary">+ Post a Sale</button>
+        <button class="btn btn-secondary">Save</button>
+        <button class="btn btn-ghost">Newsletter</button>
+      </div>
+      <p style="font-size: 13px; color: var(--text-muted);">Terracotta primary, warm neutral secondary, ghost for low-priority links. No gradient buttons.</p>
+    </div>
+
+    <div class="component-card">
+      <div class="component-label">Status Badges</div>
+      <div class="status-row">
+        <span class="status-badge status-open"><span class="status-dot"></span>OPEN</span>
+        <span class="status-badge status-busy"><span class="status-dot"></span>BUSY</span>
+        <span class="status-badge status-closed"><span class="status-dot"></span>CLOSED</span>
+      </div>
+      <div style="margin-top: 16px;">
+        <div class="handwritten-status handwritten-open"><span class="status-dot" style="background: var(--green-open); width: 8px; height: 8px; border-radius: 50%;"></span>open now</div>
+        <div class="handwritten-status handwritten-busy" style="margin-top: 4px;"><span class="status-dot" style="background: var(--yellow-busy); width: 8px; height: 8px; border-radius: 50%;"></span>busy</div>
+      </div>
+      <p style="font-size: 13px; color: var(--text-muted); margin-top: 12px;">Two modes: stamped badges for data views, handwritten labels for cards and map pins.</p>
+    </div>
+
+    <div class="component-card">
+      <div class="component-label">Form Inputs</div>
+      <div class="input-group">
+        <label class="input-label">Search</label>
+        <input class="input" placeholder="Search title, description, address...">
+      </div>
+      <div class="input-group">
+        <label class="input-label">City</label>
+        <input class="input" placeholder="Kansas City">
+      </div>
+      <p style="font-size: 13px; color: var(--text-muted);">Warm borders, terracotta focus ring, generous padding for touch targets.</p>
+    </div>
+
+    <div class="component-card">
+      <div class="component-label">Spacing Scale</div>
+      <div class="spacing-demo">
+        <div><div class="spacing-block" style="width: 16px; height: 16px;"></div><div class="spacing-label">4</div></div>
+        <div><div class="spacing-block" style="width: 24px; height: 24px;"></div><div class="spacing-label">8</div></div>
+        <div><div class="spacing-block" style="width: 32px; height: 32px;"></div><div class="spacing-label">16</div></div>
+        <div><div class="spacing-block" style="width: 48px; height: 48px;"></div><div class="spacing-label">24</div></div>
+        <div><div class="spacing-block" style="width: 64px; height: 64px;"></div><div class="spacing-label">32</div></div>
+        <div><div class="spacing-block" style="width: 96px; height: 96px;"></div><div class="spacing-label">48</div></div>
+      </div>
+      <p style="font-size: 13px; color: var(--text-muted);">8px base unit, comfortable density. Generous breathing room — this is a browsing product, not a dashboard.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Mockup: Map View -->
+<div class="section mockup-section">
+  <div class="mockup-label">mockup</div>
+  <h2 class="mockup-title">Map View — the map IS the product</h2>
+
+  <div class="mockup-frame">
+    <div class="map-mockup">
+      <!-- Header -->
+      <div class="map-header">
+        <div class="map-nav">
+          <span class="logo-text">TUUNZ!</span>
+          <div class="view-toggle">
+            <button class="active">Map</button>
+            <button>Cards</button>
+            <button>List</button>
+          </div>
+          <button class="btn btn-ghost">Events</button>
+        </div>
+        <div style="display: flex; gap: 12px; align-items: center;">
+          <button class="btn btn-ghost">Login</button>
+          <button class="btn btn-primary">+ Post a Sale</button>
+        </div>
+      </div>
+
+      <!-- Filters + Today strip -->
+      <div class="map-filters">
+        <input class="map-filter-input" placeholder="Search..." style="width: 180px;">
+        <input class="map-filter-input" placeholder="City" style="width: 120px;">
+        <input class="map-filter-input" placeholder="ZIP" style="width: 80px;">
+        <input class="map-filter-input" type="date" style="width: 140px;">
+        <div class="today-strip">
+          <span class="today-count"><span class="dot" style="background: var(--green-open);"></span>12 open</span>
+          <span class="today-count"><span class="dot" style="background: var(--yellow-busy);"></span>4 busy</span>
+          <span class="today-count"><span class="dot" style="background: var(--gray-closed);"></span>7 later</span>
+        </div>
+      </div>
+
+      <!-- Map canvas -->
+      <div class="map-canvas">
+        <!-- Map pins -->
+        <div class="map-pin" style="top: 20%; left: 15%;">
+          <div style="position: relative;"><div class="pin-pulse open"></div><div class="pin-dot open"></div></div>
+        </div>
+        <div class="map-pin" style="top: 35%; left: 40%;">
+          <div style="position: relative;"><div class="pin-pulse open"></div><div class="pin-dot open"></div></div>
+        </div>
+        <div class="map-pin" style="top: 25%; left: 60%;">
+          <div style="position: relative;"><div class="pin-pulse busy"></div><div class="pin-dot busy"></div></div>
+        </div>
+        <div class="map-pin" style="top: 55%; left: 25%;">
+          <div style="position: relative;"><div class="pin-dot open"></div></div>
+        </div>
+        <div class="map-pin" style="top: 45%; left: 70%;">
+          <div style="position: relative;"><div class="pin-dot closed"></div></div>
+        </div>
+        <div class="map-pin" style="top: 65%; left: 50%;">
+          <div style="position: relative;"><div class="pin-pulse open"></div><div class="pin-dot open"></div></div>
+        </div>
+        <div class="map-pin" style="top: 70%; left: 80%;">
+          <div style="position: relative;"><div class="pin-dot closed"></div></div>
+        </div>
+
+        <!-- Map controls -->
+        <div class="map-controls">
+          <button class="map-control-btn">+</button>
+          <button class="map-control-btn">−</button>
+        </div>
+
+        <!-- Pinned flyer card -->
+        <div class="pinned-card">
+          <div class="pinned-card-img"></div>
+          <div class="pinned-card-body">
+            <div class="pinned-card-status"><span class="dot"></span>open now</div>
+            <div class="pinned-card-title">Big Moving Sale — Everything Must Go</div>
+            <div class="pinned-card-meta">312 Oak Street, Kansas City, MO 64111</div>
+            <div class="pinned-card-meta">Sat 8am–2pm · Furniture, toys, tools, books</div>
+            <div class="pinned-card-actions">
+              <button class="btn btn-primary" style="font-size: 12px; padding: 6px 14px;">Directions</button>
+              <button class="btn btn-secondary" style="font-size: 12px; padding: 6px 14px;">Save</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Mockup: Card View -->
+<div class="section mockup-section">
+  <div class="mockup-label">mockup</div>
+  <h2 class="mockup-title">Card View — listings as pinned flyers</h2>
+
+  <div class="mockup-frame">
+    <div class="card-mockup">
+      <div class="card-grid">
+        <div class="listing-card">
+          <div class="listing-card-img bg1">📦</div>
+          <div class="listing-card-body">
+            <div class="listing-card-status" style="color: var(--green-open);"><span class="dot" style="background: var(--green-open);"></span>open now</div>
+            <div class="listing-card-title">Big Moving Sale — Everything Must Go</div>
+            <div class="listing-card-address">312 Oak Street, Kansas City</div>
+            <div class="listing-card-date">Sat Aug 31 · 8am–2pm</div>
+            <div class="listing-card-footer">
+              <span class="listing-card-zip">64111</span>
+              <button class="heart-btn saved">♥</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="listing-card">
+          <div class="listing-card-img bg2">🪑</div>
+          <div class="listing-card-body">
+            <div class="listing-card-status" style="color: var(--yellow-busy);"><span class="dot" style="background: var(--yellow-busy);"></span>busy</div>
+            <div class="listing-card-title">Estate Sale — Antique Furniture</div>
+            <div class="listing-card-address">445 Maple Ave, Kansas City</div>
+            <div class="listing-card-date">Sat Aug 31 · 7am–3pm</div>
+            <div class="listing-card-footer">
+              <span class="listing-card-zip">64109</span>
+              <button class="heart-btn">♡</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="listing-card">
+          <div class="listing-card-img bg3">🔧</div>
+          <div class="listing-card-body">
+            <div class="listing-card-status" style="color: var(--gray-closed);"><span class="dot" style="background: var(--gray-closed);"></span>opens at 10am</div>
+            <div class="listing-card-title">Tools & Hardware Garage Sale</div>
+            <div class="listing-card-address">8920 W 71st St, Overland Park</div>
+            <div class="listing-card-date">Sat Aug 31 · 10am–4pm</div>
+            <div class="listing-card-footer">
+              <span class="listing-card-zip">66204</span>
+              <button class="heart-btn">♡</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Mockup: List View -->
+<div class="section mockup-section">
+  <div class="mockup-label">mockup</div>
+  <h2 class="mockup-title">List View — scannable, warm, grouped by ZIP</h2>
+
+  <div class="mockup-frame">
+    <div class="list-mockup">
+      <div class="list-row">
+        <div class="list-row-status">
+          <span class="status-badge status-open"><span class="status-dot"></span>OPEN</span>
+        </div>
+        <div class="list-row-content">
+          <div class="list-row-title">Big Moving Sale — Everything Must Go</div>
+          <div class="list-row-meta">312 Oak Street, Kansas City, MO · Furniture, toys, tools, books</div>
+        </div>
+        <div class="list-row-date">Sat 8am–2pm<br><span style="color: var(--text-soft); font-weight: 400;">64111</span></div>
+      </div>
+
+      <div class="list-row">
+        <div class="list-row-status">
+          <span class="status-badge status-busy"><span class="status-dot"></span>BUSY</span>
+        </div>
+        <div class="list-row-content">
+          <div class="list-row-title">Estate Sale — Antique Furniture</div>
+          <div class="list-row-meta">445 Maple Ave, Kansas City, MO · Antiques, collectibles</div>
+        </div>
+        <div class="list-row-date">Sat 7am–3pm<br><span style="color: var(--text-soft); font-weight: 400;">64109</span></div>
+      </div>
+
+      <div class="list-row">
+        <div class="list-row-status">
+          <span class="status-badge status-closed"><span class="status-dot"></span>OPENS 10AM</span>
+        </div>
+        <div class="list-row-content">
+          <div class="list-row-title">Tools & Hardware Garage Sale</div>
+          <div class="list-row-meta">8920 W 71st St, Overland Park, KS · Tools, hardware, lawn equipment</div>
+        </div>
+        <div class="list-row-date">Sat 10am–4pm<br><span style="color: var(--text-soft); font-weight: 400;">66204</span></div>
+      </div>
+
+      <div class="list-row">
+        <div class="list-row-status">
+          <span class="status-badge status-open"><span class="status-dot"></span>OPEN</span>
+        </div>
+        <div class="list-row-content">
+          <div class="list-row-title">Multi-Family Block Sale</div>
+          <div class="list-row-meta">1200 Block of Cherry St, Kansas City, MO · 5 families, everything</div>
+        </div>
+        <div class="list-row-date">Sat 8am–1pm<br><span style="color: var(--text-soft); font-weight: 400;">64111</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Footer -->
+<div class="preview-footer">
+  <p>Tuunz Design System Preview — <span class="accent">The neighborhood, not the internet.</span></p>
+  <p style="margin-top: 8px; font-size: 12px;">Generated by /design-consultation · Fraunces + Atkinson Hyperlegible + Caveat</p>
+</div>
+
+<script>
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme');
+  document.documentElement.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
+}
+</script>
+
+</body>
+</html>
